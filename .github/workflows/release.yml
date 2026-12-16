@@ -295,28 +295,28 @@ jobs:
 
       - name: 下载 Windows EXE
         if: needs.build-windows.result == 'success'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windows-exe
           path: dist/windows
 
       - name: 下载 macOS DMG
         if: needs.build-universal-macos.result == 'success'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: macos-dmg
           path: dist/macos
 
       - name: 下载 Linux Headless 产物
         if: needs.build-linux-headless.result == 'success'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-headless
           path: dist/linux-headless
 
       - name: 下载 Linux 桌面产物
         if: needs.build-linux-desktop.result == 'success'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-desktop
           path: dist/linux-desktop
