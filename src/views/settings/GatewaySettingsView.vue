@@ -59,6 +59,16 @@ const {
   healthSummaryStatus,
   lastCheckedLabel,
   tunnelOptions,
+  cloudflareModeOptions,
+  cloudflareNamedAuthOptions,
+  cloudflareHostnameError,
+  tokenStatus,
+  tokenDraft,
+  tokenSaving,
+  tokenError,
+  tunnelTest,
+  tunnelTesting,
+  tunnelTestError,
   frpOptions,
   patchConfig,
   refresh,
@@ -66,6 +76,9 @@ const {
   start,
   stop,
   restartCloudflareTunnel,
+  saveTunnelToken,
+  clearTunnelToken,
+  testNamedTunnel,
   runHealth: checkServiceHealth,
   copyEndpoint,
 } = useGatewaySettings({
@@ -236,7 +249,17 @@ function runHealth() {
           :tunnel-state="tunnelState"
           :tunnel-label="tunnelLabel"
           :tunnel-options="tunnelOptions"
+          :cloudflare-mode-options="cloudflareModeOptions"
+          :cloudflare-named-auth-options="cloudflareNamedAuthOptions"
+          :cloudflare-hostname-error="cloudflareHostnameError"
           :frp-options="frpOptions"
+          :token-status="tokenStatus"
+          :token-draft="tokenDraft"
+          :token-saving="tokenSaving"
+          :token-error="tokenError"
+          :tunnel-test="tunnelTest"
+          :tunnel-testing="tunnelTesting"
+          :tunnel-test-error="tunnelTestError"
           :can-force-restart-cloudflare="canForceRestartCloudflare"
           :tunnel-action-error="tunnelActionError"
           :dirty="dirty"
@@ -247,6 +270,10 @@ function runHealth() {
           :load-error="loadError"
           :error="error"
           @update-config="patchConfig"
+          @update-token-draft="tokenDraft = $event"
+          @save-token="saveTunnelToken"
+          @clear-token="clearTunnelToken"
+          @test-tunnel="testNamedTunnel"
           @save="saveConfig"
           @restart-cloudflare="restartCloudflareTunnel"
         />

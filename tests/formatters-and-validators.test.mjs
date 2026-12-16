@@ -60,3 +60,22 @@ test("validators enforce strict TCP port bounds and supported proxy schemes", as
   assert.equal(validators.isValidProxyUrl("ftp://127.0.0.1:21"), false);
   assert.equal(validators.isValidProxyUrl(""), false);
 });
+
+test("named-tunnel hostname validation rejects schemes, ports, paths and single labels", async () => {
+  const validators = await loadTsModule("src/lib/validators.ts");
+
+  assert.equal(validators.isValidHostname("mcp.example.com"), true);
+  assert.equal(validators.isValidHostname(" a-b.c-d.xyz "), true);
+  assert.equal(validators.isValidHostname("mcp.9666699.xyz"), true);
+
+  assert.equal(validators.isValidHostname("https://mcp.example.com"), false);
+  assert.equal(validators.isValidHostname("mcp.example.com:8443"), false);
+  assert.equal(validators.isValidHostname("mcp.example.com/mcp"), false);
+  assert.equal(validators.isValidHostname("mcp"), false);
+  assert.equal(validators.isValidHostname("-bad.example.com"), false);
+  assert.equal(validators.isValidHostname("bad-.example.com"), false);
+  assert.equal(validators.isValidHostname("mcp example.com"), false);
+  assert.equal(validators.isValidHostname(""), false);
+  assert.equal(validators.isValidHostname(`${'a'.repeat(64)}.example.com`), false);
+  assert.equal(validators.isValidHostname(`${'a'.repeat(63)}.example.com`), true);
+});

@@ -10,7 +10,9 @@
 2. 选择「网页与远程连接」，按需展开高级连接配置并启用 HTTPS 公网入口；检查公网 MCP 可达性。
 3. 使用 OAuth 时，OAuth 受保护资源与授权元数据检查通过。
 
-**零门槛推荐：Cloudflare Quick Tunnel。** 在应用级 Global MCP 隧道配置中选择 Cloudflare 快速模式（无需 Cloudflare 账号），应用会启动 `cloudflared` 并生成一个 `https://<随机>.trycloudflare.com` 地址。适合首次接入和临时演示；长期使用建议 FRP 固定子域名或 Cloudflare 命名隧道，地址稳定且可绑定自有域名。
+**零门槛推荐：Cloudflare Quick Tunnel。** 在应用级 Global MCP 隧道配置中选择 Cloudflare 快速模式（无需 Cloudflare 账号），应用会启动 `cloudflared` 并生成一个 `https://<随机>.trycloudflare.com` 地址。适合首次接入和临时演示；长期使用建议 FRP 固定子域名或 Cloudflare 命名隧道，地址稳定且可绑定自有域名。Quick Tunnel 有创建频率限制：日志出现 HTTP 429 说明短时间重启过多，需要冷却约 30–60 分钟。
+
+**自有域名推荐：Cloudflare 命名隧道。** 在 Cloudflare 仪表盘创建 Tunnel，把 Public Hostname 指向本机 Global MCP 端口，再在应用中选择「命名隧道（自有域名）」并填写公网主机名；凭证支持 Token（仪表盘托管，界面只显示指纹）和本地凭据文件两种。面板的「测试连接」会临时连一次、确认边缘注册与公网 `/mcp` 可达后自动断开。命名隧道地址固定，OAuth issuer 不会随后续重启漂移。
 
 从桌面端"GPT 配置"卡片可复制：
 

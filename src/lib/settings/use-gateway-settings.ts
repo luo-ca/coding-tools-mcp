@@ -2,13 +2,19 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import {
   DEFAULT_GLOBAL_GATEWAY,
   checkGlobalGatewayHealth,
+  clearCloudflareToken,
+  getCloudflareTokenStatus,
   getGlobalGatewayConfig,
   getGlobalGatewayStatus,
   restartGlobalCloudflareTunnel,
+  saveCloudflareToken,
   setGlobalGatewayConfig,
+  testCloudflareNamedTunnel,
+  type CloudflareTokenStatusDto,
   type GatewayHealthItemDto,
   type GlobalGatewayConfigDto,
   type GlobalGatewayStatusDto,
+  type NamedTunnelTestDto,
 } from "$lib/api/global-gateway";
 import type { HealthItem } from "$lib/api/health";
 import { listFrpProfiles, type FrpProfileDto, type GlobalRuntimeSettingsDto } from "$lib/api/settings";
@@ -19,7 +25,7 @@ import { globalMcpRuntimeState } from "$lib/stores/app";
 import { showToast } from "$lib/stores/toast";
 import { useUnsavedChanges } from "$lib/unsaved-changes";
 import { isActionableHealthFailure } from "$lib/ui-model";
-import { isValidPort } from "$lib/validators";
+import { isValidHostname, isValidPort } from "$lib/validators";
 
 const GATEWAY_CONFIG_KEYS: ReadonlyArray<keyof GlobalGatewayConfigDto> = [
   "enabled",
@@ -27,6 +33,10 @@ const GATEWAY_CONFIG_KEYS: ReadonlyArray<keyof GlobalGatewayConfigDto> = [
   "tunnelType",
   "publicUrl",
   "cloudflareMode",
+  "cloudflareHostname",
+  "cloudflareNamedAuth",
+  "cloudflareCredentialsFile",
+  "cloudflareTunnelId",
   "cloudflareHttp2",
   "frpProfileId",
   "frpServer",
@@ -41,6 +51,10 @@ const TUNNEL_CONFIG_KEYS: ReadonlyArray<keyof GlobalGatewayConfigDto> = [
   "tunnelType",
   "publicUrl",
   "cloudflareMode",
+  "cloudflareHostname",
+  "cloudflareNamedAuth",
+  "cloudflareCredentialsFile",
+  "cloudflareTunnelId",
   "cloudflareHttp2",
   "frpProfileId",
   "frpServer",
@@ -53,8 +67,25 @@ const TUNNEL_CONFIG_KEYS: ReadonlyArray<keyof GlobalGatewayConfigDto> = [
 const TUNNEL_OPTIONS = [
   { value: "none", label: "仅本地 / 外部反向代理" },
   { value: "frp", label: "FRP" },
-  { value: "cloudflare", label: "Cloudflare Quick Tunnel" },
+  { value: "cloudflare", label: "Cloudflare Tunnel" },
 ];
+
+const CLOUDFLARE_MODE_OPTIONS = [
+  { value: "quick", label: "快速隧道（临时地址）" },
+  { value: "named", label: "命名隧道（自有域名）" },
+];
+
+const CLOUDFLARE_NAMED_AUTH_OPTIONS = [
+  { value: "token", label: "Token（仪表盘托管，推荐）" },
+  { value: "credentials", label: "本地凭据文件（credentials-file）" },
+];
+
+const EMPTY_TOKEN_STATUS: CloudflareTokenStatusDto = {
+  hasToken: false,
+  preview: "",
+  tunnelId: "",
+  accountId: "",
+};
 
 function isGatewayConfigEqual(a: GlobalGatewayConfigDto, b: GlobalGatewayConfigDto): boolean {
   return GATEWAY_CONFIG_KEYS.every((key) => a[key] === b[key]);
@@ -86,6 +117,13 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
   const checking = ref(false);
   const healthCheckFailed = ref(false);
   const lastCheckedAt = ref<number | null>(null);
+  const tokenStatus = ref<CloudflareTokenStatusDto>({ ...EMPTY_TOKEN_STATUS });
+  const tokenDraft = ref("");
+  const tokenSaving = ref(false);
+  const tokenError = ref("");
+  const tunnelTest = ref<NamedTunnelTestDto | null>(null);
+  const tunnelTesting = ref(false);
+  const tunnelTestError = ref("");
   let savePromise: Promise<void> | null = null;
 
   const { copiedKey, copyText } = useClipboard(1800);
@@ -94,8 +132,16 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
   );
 
   const running = computed(() => status.value?.state === "running");
+  const isNamedCloudflare = computed(
+    () => config.tunnelType === "cloudflare" && config.cloudflareMode === "named",
+  );
   const canForceRestartCloudflare = computed(
-    () => config.enabled && config.tunnelType === "cloudflare" && config.cloudflareMode === "quick",
+    () => config.enabled && config.tunnelType === "cloudflare",
+  );
+  const cloudflareHostnameError = computed(() =>
+    isNamedCloudflare.value && config.enabled && !isValidHostname(config.cloudflareHostname)
+      ? "请填写合法的公网主机名，例如 mcp.example.com（不要带 https://、端口或路径）。"
+      : "",
   );
   const dirty = computed(() => baseline.value !== null && !isGatewayConfigEqual(config, baseline.value));
   const mcpState = computed(() => status.value?.state ?? "unknown");
@@ -113,7 +159,14 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
   const localEndpoint = computed(
     () => status.value?.localEndpoint || gatewayStatus.value?.localUrl || `http://127.0.0.1:${config.localPort}/mcp`,
   );
-  const publicBaseUrl = computed(() => (gatewayStatus.value?.publicUrl || config.publicUrl).trim());
+  const publicBaseUrl = computed(() => {
+    const fromStatus = (gatewayStatus.value?.publicUrl ?? "").trim();
+    if (fromStatus) return fromStatus;
+    if (isNamedCloudflare.value && isValidHostname(config.cloudflareHostname)) {
+      return `https://${config.cloudflareHostname.trim()}`;
+    }
+    return config.publicUrl.trim();
+  });
   const publicEndpoint = computed(() => {
     if (!config.enabled) return "未启用公网连接";
     if (!publicBaseUrl.value) return "尚未配置";
@@ -158,6 +211,11 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
 
   function patchConfig(patch: Partial<GlobalGatewayConfigDto>) {
     Object.assign(config, patch);
+    // A previous self-test result no longer describes the edited tunnel.
+    if (Object.keys(patch).some((key) => key.startsWith("cloudflare"))) {
+      tunnelTest.value = null;
+      tunnelTestError.value = "";
+    }
   }
 
   async function ensureFrpProfilesLoaded() {
@@ -197,10 +255,19 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
       if (includeHealth) {
         await checkHealth(false);
       }
+      await refreshTokenStatus();
     } catch (e) {
       loadError.value = String(e);
     } finally {
       loading.value = false;
+    }
+  }
+
+  async function refreshTokenStatus() {
+    try {
+      tokenStatus.value = await getCloudflareTokenStatus();
+    } catch (e) {
+      console.warn("[useGatewaySettings] failed to read tunnel token status:", e);
     }
   }
 
@@ -224,6 +291,9 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
           localPort: normalizePort(config.localPort),
           frpServerPort: normalizePort(config.frpServerPort),
           publicUrl: config.publicUrl.trim(),
+          cloudflareHostname: config.cloudflareHostname.trim(),
+          cloudflareCredentialsFile: config.cloudflareCredentialsFile.trim(),
+          cloudflareTunnelId: config.cloudflareTunnelId.trim(),
           frpServer: config.frpServer.trim(),
           frpSubdomain: config.frpSubdomain.trim(),
         };
@@ -234,6 +304,10 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
           config.tunnelType === snapshot.tunnelType &&
           config.publicUrl.trim() === snapshot.publicUrl &&
           config.cloudflareMode === snapshot.cloudflareMode &&
+          config.cloudflareHostname.trim() === snapshot.cloudflareHostname &&
+          config.cloudflareNamedAuth === snapshot.cloudflareNamedAuth &&
+          config.cloudflareCredentialsFile.trim() === snapshot.cloudflareCredentialsFile &&
+          config.cloudflareTunnelId.trim() === snapshot.cloudflareTunnelId &&
           config.cloudflareHttp2 === snapshot.cloudflareHttp2 &&
           config.frpProfileId === snapshot.frpProfileId &&
           config.frpServer.trim() === snapshot.frpServer &&
@@ -269,6 +343,10 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
 
   async function saveConfig(): Promise<boolean> {
     if (!dirty.value && !savePromise) return true;
+    if (cloudflareHostnameError.value) {
+      error.value = cloudflareHostnameError.value;
+      return false;
+    }
     const changed = changedConfigParts();
     try {
       error.value = "";
@@ -367,6 +445,68 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
     }
   }
 
+  /** Save the pasted tunnel token; the backend keeps it and returns only a fingerprint. */
+  async function saveTunnelToken(): Promise<boolean> {
+    if (tokenSaving.value) return false;
+    const draft = tokenDraft.value.trim();
+    if (!draft) {
+      tokenError.value = "请先粘贴 Cloudflare 隧道 Token。";
+      return false;
+    }
+    tokenSaving.value = true;
+    tokenError.value = "";
+    try {
+      tokenStatus.value = await saveCloudflareToken(draft);
+      tokenDraft.value = "";
+      showToast(
+        tokenStatus.value.tunnelId
+          ? `Token 已保存（隧道 ${tokenStatus.value.tunnelId.slice(0, 8)}…）`
+          : "Token 已保存",
+        { kind: "success" },
+      );
+      return true;
+    } catch (err) {
+      tokenError.value = formatErrorMessage(err);
+      return false;
+    } finally {
+      tokenSaving.value = false;
+    }
+  }
+
+  async function clearTunnelToken(): Promise<void> {
+    if (tokenSaving.value) return;
+    tokenSaving.value = true;
+    tokenError.value = "";
+    try {
+      tokenStatus.value = await clearCloudflareToken();
+      showToast("已清除保存的隧道 Token", { kind: "info" });
+    } catch (err) {
+      tokenError.value = formatErrorMessage(err);
+    } finally {
+      tokenSaving.value = false;
+    }
+  }
+
+  /** One-shot self-test: register a connector, probe the public /mcp, then tear it down. */
+  async function testNamedTunnel(): Promise<void> {
+    if (tunnelTesting.value) return;
+    tunnelTesting.value = true;
+    tunnelTest.value = null;
+    tunnelTestError.value = "";
+    try {
+      if (dirty.value) {
+        const saved = await saveConfig();
+        if (!saved) return;
+      }
+      tunnelTest.value = await testCloudflareNamedTunnel();
+      await checkHealth(false);
+    } catch (err) {
+      tunnelTestError.value = formatErrorMessage(err);
+    } finally {
+      tunnelTesting.value = false;
+    }
+  }
+
   async function checkHealth(refreshOverview: boolean) {
     if (checking.value) return;
     checking.value = true;
@@ -446,6 +586,16 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
     healthSummaryStatus,
     lastCheckedLabel,
     tunnelOptions: TUNNEL_OPTIONS,
+    cloudflareModeOptions: CLOUDFLARE_MODE_OPTIONS,
+    cloudflareNamedAuthOptions: CLOUDFLARE_NAMED_AUTH_OPTIONS,
+    cloudflareHostnameError,
+    tokenStatus,
+    tokenDraft,
+    tokenSaving,
+    tokenError,
+    tunnelTest,
+    tunnelTesting,
+    tunnelTestError,
     frpOptions,
     patchConfig,
     refresh,
@@ -453,6 +603,9 @@ export function useGatewaySettings(options: UseGatewaySettingsOptions) {
     start,
     stop,
     restartCloudflareTunnel,
+    saveTunnelToken,
+    clearTunnelToken,
+    testNamedTunnel,
     runHealth,
     copyEndpoint,
   };

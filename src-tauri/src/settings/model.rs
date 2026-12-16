@@ -85,6 +85,18 @@ pub struct GlobalGatewayConfig {
     pub public_url: String,
     #[serde(default = "default_global_gateway_cloudflare_mode")]
     pub cloudflare_mode: String,
+    /// 命名隧道绑定的公网主机名（如 mcp.example.com），同时用于 OAuth issuer 与健康检查。
+    #[serde(default)]
+    pub cloudflare_hostname: String,
+    /// 命名隧道的凭证来源：token（仪表盘托管）| credentials（本地凭据文件）。
+    #[serde(default = "default_cloudflare_named_auth")]
+    pub cloudflare_named_auth: String,
+    /// credentials 模式下 cloudflared 的凭据文件（<tunnel-id>.json）。
+    #[serde(default)]
+    pub cloudflare_credentials_file: String,
+    /// credentials 模式下的隧道 ID 或名称。
+    #[serde(default)]
+    pub cloudflare_tunnel_id: String,
     #[serde(default)]
     pub frp_profile_id: String,
     #[serde(default)]
@@ -109,6 +121,10 @@ impl Default for GlobalGatewayConfig {
             tunnel_type: default_global_gateway_tunnel_type(),
             public_url: String::new(),
             cloudflare_mode: default_global_gateway_cloudflare_mode(),
+            cloudflare_hostname: String::new(),
+            cloudflare_named_auth: default_cloudflare_named_auth(),
+            cloudflare_credentials_file: String::new(),
+            cloudflare_tunnel_id: String::new(),
             frp_profile_id: String::new(),
             frp_server: String::new(),
             frp_subdomain: String::new(),
@@ -342,6 +358,9 @@ fn default_global_gateway_tunnel_type() -> String {
 }
 fn default_global_gateway_cloudflare_mode() -> String {
     "quick".to_string()
+}
+pub(crate) fn default_cloudflare_named_auth() -> String {
+    "token".to_string()
 }
 fn default_global_gateway_use_proxy() -> bool {
     true

@@ -1,21 +1,37 @@
 <script setup lang="ts">
-import { RotateCw } from "@lucide/vue";
+import { FlaskConical, KeyRound, RotateCw, Trash2 } from "@lucide/vue";
+import { computed } from "vue";
 import BaseButton from "$src/components/ui/BaseButton.vue";
 import GlassCard from "$src/components/ui/GlassCard.vue";
 import SaveBar from "$src/components/ui/SaveBar.vue";
+import SecretField from "$src/components/SecretField.vue";
 import SelectField from "$src/components/ui/SelectField.vue";
 import StatusPill from "$src/components/ui/StatusPill.vue";
 import TextField from "$src/components/ui/TextField.vue";
 import ToggleSwitch from "$src/components/ui/ToggleSwitch.vue";
-import type { GlobalGatewayConfigDto } from "$lib/api/global-gateway";
-import { isValidPort } from "$lib/validators";
+import type {
+  CloudflareTokenStatusDto,
+  GlobalGatewayConfigDto,
+  NamedTunnelTestDto,
+} from "$lib/api/global-gateway";
+import { isValidHostname, isValidPort } from "$lib/validators";
 
-defineProps<{
+const props = defineProps<{
   config: GlobalGatewayConfigDto;
   tunnelState: string;
   tunnelLabel?: string;
   tunnelOptions: Array<{ value: string; label: string }>;
+  cloudflareModeOptions: Array<{ value: string; label: string }>;
+  cloudflareNamedAuthOptions: Array<{ value: string; label: string }>;
+  cloudflareHostnameError: string;
   frpOptions: Array<{ value: string; label: string }>;
+  tokenStatus: CloudflareTokenStatusDto;
+  tokenDraft: string;
+  tokenSaving: boolean;
+  tokenError: string;
+  tunnelTest: NamedTunnelTestDto | null;
+  tunnelTesting: boolean;
+  tunnelTestError: string;
   canForceRestartCloudflare: boolean;
   tunnelActionError: string;
   dirty: boolean;
@@ -29,9 +45,19 @@ defineProps<{
 
 const emit = defineEmits<{
   "update-config": [patch: Partial<GlobalGatewayConfigDto>];
+  "update-token-draft": [value: string];
+  "save-token": [];
+  "clear-token": [];
+  "test-tunnel": [];
   save: [];
   "restart-cloudflare": [];
 }>();
+
+// Named tunnels keep one hostname, so the UI can show the exact Connector URL up front.
+const namedEndpoint = computed(() => {
+  const host = props.config.cloudflareHostname.trim();
+  return props.config.cloudflareMode === "named" && isValidHostname(host) ? `https://${host}/mcp` : "";
+});
 </script>
 
 <template>
@@ -110,9 +136,134 @@ const emit = defineEmits<{
       </template>
 
       <template v-if="config.tunnelType === 'cloudflare'">
-        <div class="ui-banner text-xs leading-5">
-          Cloudflare Quick Tunnel 会分配临时公网地址；地址变化后，需要把新的 `/mcp` 地址重新填入外部 Connector。
-        </div>
+        <SelectField
+          :model-value="config.cloudflareMode"
+          label="Cloudflare 隧道模式"
+          :options="cloudflareModeOptions"
+          hint="快速隧道免账号但地址随机且会被 Cloudflare 限流；命名隧道用自有域名，地址固定。"
+          @update:model-value="emit('update-config', { cloudflareMode: $event })"
+        />
+
+        <template v-if="config.cloudflareMode === 'named'">
+          <div class="ui-banner text-xs leading-5">
+            先在 Cloudflare 仪表盘创建 Tunnel，并把 Public Hostname 指向本机端口 {{ config.localPort }}；应用只负责运行隧道与上报状态。
+          </div>
+          <TextField
+            :model-value="config.cloudflareHostname"
+            label="公网主机名"
+            placeholder="mcp.example.com"
+            :error="cloudflareHostnameError || undefined"
+            hint="填域名本身，不要带 https://、端口或路径。命名隧道会用它生成固定公网地址。"
+            @update:model-value="emit('update-config', { cloudflareHostname: $event })"
+          />
+          <p v-if="namedEndpoint" class="break-all text-xs text-[var(--ui-text-muted)]">
+            固定公网地址：<code>{{ namedEndpoint }}</code>
+          </p>
+          <SelectField
+            :model-value="config.cloudflareNamedAuth"
+            label="凭证方式"
+            :options="cloudflareNamedAuthOptions"
+            @update:model-value="emit('update-config', { cloudflareNamedAuth: $event })"
+          />
+
+          <template v-if="config.cloudflareNamedAuth === 'credentials'">
+            <div class="settings-two-col">
+              <TextField
+                :model-value="config.cloudflareTunnelId"
+                label="隧道 ID / 名称"
+                placeholder="6f8e5e05-e045-4fdd-8651-b16ab4fd67a8"
+                @update:model-value="emit('update-config', { cloudflareTunnelId: $event })"
+              />
+              <TextField
+                :model-value="config.cloudflareCredentialsFile"
+                label="凭据文件"
+                placeholder="C:\\Users\\you\\.cloudflared\\<tunnel-id>.json"
+                @update:model-value="emit('update-config', { cloudflareCredentialsFile: $event })"
+              />
+            </div>
+            <p class="text-xs leading-5 text-[var(--ui-text-muted)]">
+              凭据文件由 `cloudflared tunnel login` + `cloudflared tunnel create` 生成，默认在用户目录的 .cloudflared 下；应用会据此生成临时 ingress 配置。
+            </p>
+          </template>
+
+          <div v-else class="ui-inset p-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <strong class="text-xs">隧道 Token</strong>
+                <p class="mt-1 break-all text-xs text-[var(--ui-text-muted)]">
+                  {{ tokenStatus.hasToken ? `已保存 ${tokenStatus.preview}` : "尚未保存 Token" }}
+                  <span v-if="tokenStatus.tunnelId" class="block">隧道：{{ tokenStatus.tunnelId }}</span>
+                  <span v-if="tokenStatus.accountId" class="block">账号：{{ tokenStatus.accountId }}</span>
+                </p>
+              </div>
+              <BaseButton
+                v-if="tokenStatus.hasToken"
+                variant="ghost"
+                size="sm"
+                :busy="tokenSaving"
+                @click="emit('clear-token')"
+              >
+                <Trash2 v-if="!tokenSaving" :size="13" />清除
+              </BaseButton>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <div class="min-w-[220px] flex-1">
+                <SecretField
+                  :model-value="tokenDraft"
+                  :disabled="saving || busy"
+                  @update:model-value="emit('update-token-draft', $event)"
+                />
+              </div>
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                :busy="tokenSaving"
+                :disabled="saving || busy || !tokenDraft.trim()"
+                @click="emit('save-token')"
+              >
+                <KeyRound v-if="!tokenSaving" :size="13" />保存 Token
+              </BaseButton>
+            </div>
+            <p v-if="tokenError" class="ui-danger mt-2 break-words text-xs" role="alert" aria-live="assertive">{{ tokenError }}</p>
+            <p class="mt-2 text-xs leading-5 text-[var(--ui-text-muted)]">Token 只保存在本机后端，界面仅显示指纹，保存时会校验结构（base64 JSON 且含 a/t 字段）。</p>
+          </div>
+
+          <div class="tunnel-action-row ui-inset p-3">
+            <div class="min-w-0 flex-1">
+              <strong class="text-xs">测试命名隧道</strong>
+              <p class="mt-1 text-xs leading-5 text-[var(--ui-text-muted)]">
+                临时启动一次连接，确认已连上 Cloudflare 边缘且公网 /mcp 可达，完成后自动断开，不影响正在运行的隧道。
+              </p>
+              <div v-if="tunnelTest" class="mt-2 break-words text-xs leading-5">
+                <p :class="tunnelTest.ok ? 'text-[var(--ui-success)]' : 'ui-danger'" class="font-medium">
+                  {{ tunnelTest.ok ? "测试通过" : "测试失败" }} · {{ tunnelTest.elapsedMs }} ms
+                  <span v-if="tunnelTest.httpStatus">· HTTP {{ tunnelTest.httpStatus }}</span>
+                </p>
+                <p class="mt-1 text-[var(--ui-text-secondary)]">{{ tunnelTest.detail }}</p>
+                <p v-if="tunnelTest.tunnelId" class="mt-1 text-[var(--ui-text-muted)]">隧道：{{ tunnelTest.tunnelId }}</p>
+              </div>
+              <p v-if="tunnelTestError" class="ui-danger mt-2 break-words text-xs" role="alert" aria-live="assertive">{{ tunnelTestError }}</p>
+            </div>
+            <BaseButton
+              variant="secondary"
+              :busy="tunnelTesting"
+              :disabled="loading || !!loadError || checking || saving"
+              @click="emit('test-tunnel')"
+            >
+              <FlaskConical v-if="!tunnelTesting" :size="13" />测试连接
+            </BaseButton>
+          </div>
+        </template>
+
+        <template v-else>
+          <div class="ui-banner text-xs leading-5">
+            Cloudflare Quick Tunnel 会分配临时公网地址；地址变化后，需要把新的 `/mcp` 地址重新填入外部 Connector。
+          </div>
+          <p class="text-xs leading-5 text-[var(--ui-text-muted)]">
+            提示：无账号 Quick Tunnel 有创建频率限制。若日志出现 HTTP 429，说明短时间内重启过多，需要冷却 30–60 分钟，或改用命名隧道。
+          </p>
+        </template>
+
         <div class="ui-inset p-3">
           <ToggleSwitch
             :model-value="config.cloudflareHttp2"
@@ -127,7 +278,7 @@ const emit = defineEmits<{
         <div class="min-w-0 flex-1">
           <strong class="text-xs">Cloudflare Tunnel 运维</strong>
           <p class="mt-1 text-xs leading-5 text-[var(--ui-text-muted)]">
-            强制终止当前受管理的隧道进程并获取新的临时公网地址，只重启隧道，不会重启本地 MCP 服务。
+            强制终止当前受管理的隧道进程并重新连接（快速隧道会获取新的临时地址），只重启隧道，不会重启本地 MCP 服务。
           </p>
           <p v-if="tunnelActionError" class="ui-danger mt-2 break-words text-xs" role="alert" aria-live="assertive">
             重启失败：{{ tunnelActionError }}

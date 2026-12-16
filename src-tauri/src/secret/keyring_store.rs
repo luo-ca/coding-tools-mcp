@@ -56,6 +56,20 @@ impl SecretStore {
             Ok(())
         })
     }
+
+    /// Drop a single app-scoped secret. Missing scopes/items are a no-op so
+    /// callers can use this as an idempotent "clear saved credential".
+    pub fn remove_app(scope: &str, item_id: &str) -> AppResult<()> {
+        DataStore::update_file(|data| {
+            if let Some(items) = data.app_secrets.get_mut(scope) {
+                items.remove(item_id);
+                if items.is_empty() {
+                    data.app_secrets.remove(scope);
+                }
+            }
+            Ok(())
+        })
+    }
 }
 
 #[cfg(test)]

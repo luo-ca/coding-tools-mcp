@@ -181,6 +181,7 @@ curl -fsSL https://raw.githubusercontent.com/lengsukq/coding-tools-mcp/main/scri
 - **跨设备局域网协同**：在左侧「设备管理」中发现并配对设备，通过 6 位配对码安全握手，使用 `{device_id}:{workspace_id}` 访问目标设备上的授权项目。
 - **公网远程访问（ChatGPT / Gemini 网页版 / claude.ai / Grok）**：在「连接 AI 客户端」选择网页与远程连接，再展开高级连接配置：
   - **零门槛推荐：Cloudflare Quick Tunnel**。选择 Cloudflare 快速模式，无需账号即可生成 `https://<随机>.trycloudflare.com` 公网地址，并支持在面板中一键强制重启隧道；长期使用建议 FRP 固定子域名或外部反向代理。
+  - **自有域名：Cloudflare 命名隧道**。在仪表盘创建 Tunnel 并配置 Public Hostname 指向本机端口后，填入公网主机名（如 `mcp.example.com`）：凭证可用 Token（推荐，只需粘贴一次，界面只显示指纹）或本地凭据文件；面板提供「测试连接」，会临时连一次并探测公网 `/mcp` 是否可达。命名隧道地址固定，OAuth issuer 与 Connector 地址不会随重启变化。
   - 在 **「应用设置 → 网络与工具」** 中安装或识别 `frpc` / `cloudflared`。
   - 在 **「应用设置 → MCP 连接 → FRP 服务器配置」** 中保存服务器、端口和 Token，再回到 Global MCP 连接选择 FRP 并填写唯一子域名。
 

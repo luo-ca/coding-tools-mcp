@@ -9,7 +9,7 @@ use crate::app_state::AppState;
 use crate::auth::{external_base_url, issue_scoped_access_token, verify_scoped_access_token};
 use crate::data::DataStore;
 use crate::error::{AppError, AppResult};
-use crate::global_gateway::{self, GatewayHealthItem, GlobalGatewayStatusDto};
+use crate::global_gateway::{self, GatewayHealthItem, GlobalGatewayStatusDto, NamedTunnelTestDto};
 use crate::mcp::stdio_bridge::{
     format_mcp_stdio_command, gemini_stdio_auth_file_path, gemini_stdio_bin_path, read_auth_file,
     remove_auth_file_if_exists, write_private_auth_file, GeminiStdioAuthFile,
@@ -46,6 +46,15 @@ pub async fn set_global_gateway_config(
     state: State<'_, AppState>,
     config: GlobalGatewayConfig,
 ) -> AppResult<()> {
+    if config.enabled && config.tunnel_type == "cloudflare" && config.cloudflare_mode == "named" {
+        global_gateway::validate_cloudflare_named_fields(&config)?;
+    }
+    // Named tunnels have a stable hostname: pin public_url so OAuth metadata and
+    // Connector addresses stay valid even before the tunnel is started.
+    let mut config = config;
+    if config.tunnel_type == "cloudflare" && config.cloudflare_mode == "named" {
+        config.public_url = global_gateway::resolved_public_url(&config);
+    }
     let app_for_save = app.clone();
     let tunnel_changed = tauri::async_runtime::spawn_blocking(move || {
         app_for_save.state::<AppState>().with_settings(|store| {
@@ -83,6 +92,71 @@ pub async fn set_global_gateway_config(
 #[tauri::command]
 pub async fn restart_global_cloudflare_tunnel() -> AppResult<GlobalGatewayStatusDto> {
     global_gateway::force_restart_cloudflare_tunnel().await
+}
+
+/// Token state for the named-tunnel UI: the token itself never leaves the backend.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudflareTokenStatusDto {
+    pub has_token: bool,
+    /// Fingerprint such as `eyJhIj…7a8f`, never the full token.
+    pub preview: String,
+    pub tunnel_id: String,
+    pub account_id: String,
+}
+
+fn token_status_from(token: Option<String>) -> CloudflareTokenStatusDto {
+    match token {
+        Some(token) => {
+            let claims = global_gateway::validate_cloudflare_token(&token).ok();
+            CloudflareTokenStatusDto {
+                has_token: true,
+                preview: global_gateway::mask_cloudflare_token(&token),
+                tunnel_id: claims
+                    .as_ref()
+                    .map(|claims| claims.tunnel_id.clone())
+                    .unwrap_or_default(),
+                account_id: claims
+                    .as_ref()
+                    .map(|claims| claims.account_id.clone())
+                    .unwrap_or_default(),
+            }
+        }
+        None => CloudflareTokenStatusDto {
+            has_token: false,
+            preview: String::new(),
+            tunnel_id: String::new(),
+            account_id: String::new(),
+        },
+    }
+}
+
+#[tauri::command]
+pub async fn get_global_cloudflare_token_status() -> AppResult<CloudflareTokenStatusDto> {
+    Ok(token_status_from(
+        global_gateway::load_cloudflare_named_token()?,
+    ))
+}
+
+#[tauri::command]
+pub async fn save_global_cloudflare_token(token: String) -> AppResult<CloudflareTokenStatusDto> {
+    global_gateway::save_cloudflare_named_token(&token)?;
+    Ok(token_status_from(
+        global_gateway::load_cloudflare_named_token()?,
+    ))
+}
+
+#[tauri::command]
+pub async fn clear_global_cloudflare_token() -> AppResult<CloudflareTokenStatusDto> {
+    global_gateway::clear_cloudflare_named_token()?;
+    Ok(token_status_from(None))
+}
+
+/// Connect the configured named tunnel once, verify edge registration and the
+/// public `/mcp` endpoint, then tear the extra connector down again.
+#[tauri::command]
+pub async fn test_global_cloudflare_named_tunnel() -> AppResult<NamedTunnelTestDto> {
+    global_gateway::test_cloudflare_named_tunnel().await
 }
 
 #[tauri::command]

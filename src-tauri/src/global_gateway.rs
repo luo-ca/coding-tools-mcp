@@ -1,17 +1,26 @@
 use std::sync::LazyLock;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use base64::Engine;
 use serde::Serialize;
 use tokio::process::Child;
 use tokio::sync::Mutex;
 
 use crate::data::DataStore;
 use crate::error::{AppError, AppResult};
+use crate::secret::SecretStore;
 use crate::settings::{AppSettings, GlobalGatewayConfig};
 use crate::tunnel::{cloudflare, frp};
 
 const HEALTH_TIMEOUT: Duration = Duration::from_secs(5);
 const OFFLINE_DEBOUNCE_THRESHOLD: u8 = 2;
+/// Cloudflare rejects bursts of Quick Tunnel provisioning with HTTP 429; skip
+/// further automatic attempts for this long instead of hammering the API.
+const QUICK_RATE_LIMIT_COOLDOWN: Duration = Duration::from_secs(180);
+
+/// App-secret slot that stores the Cloudflare named-tunnel token.
+const CLOUDFLARE_TOKEN_SCOPE: &str = "global_gateway";
+const CLOUDFLARE_TOKEN_ITEM: &str = "cloudflare_tunnel_token";
 
 #[derive(Debug, Default)]
 struct TunnelHealthTracker {
@@ -69,6 +78,42 @@ impl TunnelHealthTracker {
 static HEALTH_TRACKER: LazyLock<std::sync::Mutex<TunnelHealthTracker>> =
     LazyLock::new(|| std::sync::Mutex::new(TunnelHealthTracker::default()));
 
+/// Timestamp until which automatic Quick Tunnel attempts are suppressed after a
+/// Cloudflare HTTP 429, so a restart loop cannot extend the rate-limit window.
+static QUICK_RATE_LIMIT_UNTIL: LazyLock<std::sync::Mutex<Option<Instant>>> =
+    LazyLock::new(|| std::sync::Mutex::new(None));
+
+fn quick_rate_limit_remaining() -> Option<Duration> {
+    let guard = QUICK_RATE_LIMIT_UNTIL
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    guard.and_then(|until| until.checked_duration_since(Instant::now()))
+}
+
+fn note_quick_rate_limited() {
+    let mut guard = QUICK_RATE_LIMIT_UNTIL
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    *guard = Some(Instant::now() + QUICK_RATE_LIMIT_COOLDOWN);
+}
+
+fn clear_quick_rate_limit() {
+    let mut guard = QUICK_RATE_LIMIT_UNTIL
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    *guard = None;
+}
+
+/// Cloudflare answers Quick Tunnel provisioning bursts with HTTP 429.
+fn is_quick_rate_limited(error: &AppError) -> bool {
+    let message = error.to_string();
+    message.contains("429") || message.contains("频率限制")
+}
+
+fn is_quick_tunnel(config: &GlobalGatewayConfig) -> bool {
+    config.tunnel_type == "cloudflare" && config.cloudflare_mode != "named"
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlobalGatewayStatusDto {
@@ -98,6 +143,13 @@ struct GatewayRuntime {
 }
 
 static RUNTIME: LazyLock<Mutex<Option<GatewayRuntime>>> = LazyLock::new(|| Mutex::new(None));
+static PROBE_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+    reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(12))
+        .build()
+        .expect("probe client")
+});
 static HEALTH_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
     reqwest::Client::builder()
         .no_proxy()
@@ -141,8 +193,30 @@ pub async fn ensure_started() -> AppResult<GlobalGatewayStatusDto> {
     }
 
     crate::port_tunnel::observe_base("");
+    if is_quick_tunnel(&config) {
+        if let Some(remaining) = quick_rate_limit_remaining() {
+            return Err(AppError::Message(format!(
+                "Cloudflare 仍在限制 Quick Tunnel 创建（HTTP 429），约 {} 秒后才会解除。\n\
+                 可稍后点击「强制重启隧道」，或在「公网隧道配置」中改用命名隧道绑定自己的域名。",
+                remaining.as_secs()
+            )));
+        }
+    }
     let tunnel_result = start_tunnel(&config, &settings).await;
-    let (public_url, tunnel) = tunnel_result?;
+    let (public_url, tunnel) = match tunnel_result {
+        Ok(value) => {
+            if is_quick_tunnel(&config) {
+                clear_quick_rate_limit();
+            }
+            value
+        }
+        Err(error) => {
+            if is_quick_tunnel(&config) && is_quick_rate_limited(&error) {
+                note_quick_rate_limited();
+            }
+            return Err(error);
+        }
+    };
 
     let mut effective_config = config.clone();
     if !public_url.is_empty() && effective_config.public_url != public_url {
@@ -169,11 +243,12 @@ pub async fn ensure_started() -> AppResult<GlobalGatewayStatusDto> {
     Ok(status)
 }
 
-/// Force-restart the managed Cloudflare Quick Tunnel without touching the MCP runtime.
+/// Force-restart the managed Cloudflare tunnel (quick or named) without
+/// touching the MCP runtime.
 pub async fn force_restart_cloudflare_tunnel() -> AppResult<GlobalGatewayStatusDto> {
     let settings = AppSettings::load_or_default();
     let config = settings.global_gateway.clone();
-    validate_cloudflare_quick_restart(&config)?;
+    validate_cloudflare_restart(&config)?;
 
     crate::port_tunnel::observe_base("");
     let mut guard = RUNTIME.lock().await;
@@ -181,7 +256,21 @@ pub async fn force_restart_cloudflare_tunnel() -> AppResult<GlobalGatewayStatusD
         stop_runtime(runtime, true).await?;
     }
 
-    let (public_url, tunnel) = start_tunnel(&config, &settings).await?;
+    // Explicit user action: allow one attempt even during a quick-tunnel cooldown.
+    let (public_url, tunnel) = match start_tunnel(&config, &settings).await {
+        Ok(value) => {
+            if is_quick_tunnel(&config) {
+                clear_quick_rate_limit();
+            }
+            value
+        }
+        Err(error) => {
+            if is_quick_tunnel(&config) && is_quick_rate_limited(&error) {
+                note_quick_rate_limited();
+            }
+            return Err(error);
+        }
+    };
     if public_url.trim().is_empty() {
         let error = "Cloudflare Quick Tunnel 启动后没有返回公网 URL。";
         if let Some(tunnel) = tunnel {
@@ -226,7 +315,7 @@ pub async fn force_restart_cloudflare_tunnel() -> AppResult<GlobalGatewayStatusD
     Ok(status)
 }
 
-fn validate_cloudflare_quick_restart(config: &GlobalGatewayConfig) -> AppResult<()> {
+fn validate_cloudflare_restart(config: &GlobalGatewayConfig) -> AppResult<()> {
     if !config.enabled {
         return Err(AppError::Message("请先启用全局 MCP 公网连接。".into()));
     }
@@ -235,10 +324,8 @@ fn validate_cloudflare_quick_restart(config: &GlobalGatewayConfig) -> AppResult<
             "强制重启仅适用于 Cloudflare Tunnel。".into(),
         ));
     }
-    if config.cloudflare_mode != "quick" {
-        return Err(AppError::Message(
-            "强制重启目前仅支持 Cloudflare Quick Tunnel。".into(),
-        ));
+    if !is_quick_tunnel(config) {
+        validate_cloudflare_named_fields(config)?;
     }
     Ok(())
 }
@@ -388,7 +475,7 @@ pub async fn status() -> GlobalGatewayStatusDto {
     GlobalGatewayStatusDto {
         state: "stopped".into(),
         local_url: local_mcp_url(settings.global_gateway.local_port),
-        public_url: settings.global_gateway.public_url,
+        public_url: resolved_public_url(&settings.global_gateway),
         detail: if settings.global_gateway.enabled {
             "公网入口已配置，当前未运行".into()
         } else {
@@ -486,10 +573,7 @@ async fn start_tunnel(
         "" | "none" => Ok((config.public_url.trim_end_matches('/').to_string(), None)),
         "cloudflare" => {
             if config.cloudflare_mode == "named" {
-                return Err(AppError::Message(
-                    "Global MCP 当前优先支持 Cloudflare Quick；固定域名请使用 FRP 或外部反向代理。"
-                        .into(),
-                ));
+                return start_cloudflare_named(config, settings).await;
             }
             let _ = cloudflare::stop_recorded_cloudflared_instance("global-mcp").await;
             let cwd = cloudflare::managed_cloudflared_dir("global-mcp")?;
@@ -536,6 +620,397 @@ async fn start_tunnel(
     }
 }
 
+/// Public URL implied by the configuration, even before the tunnel is running.
+///
+/// Named tunnels have a stable hostname, so the reported URL (and therefore the
+/// OAuth issuer) never falls back to a stale quick-tunnel address.
+pub(crate) fn resolved_public_url(config: &GlobalGatewayConfig) -> String {
+    if config.tunnel_type == "cloudflare"
+        && config.cloudflare_mode == "named"
+        && !config.cloudflare_hostname.trim().is_empty()
+    {
+        return cloudflare::named_tunnel_url(&config.cloudflare_hostname);
+    }
+    config.public_url.trim_end_matches('/').to_string()
+}
+
+pub(crate) fn validate_cloudflare_hostname(hostname: &str) -> AppResult<()> {
+    let host = hostname.trim();
+    if host.is_empty() {
+        return Err(AppError::Message(
+            "命名隧道需要填写公网主机名，例如 mcp.example.com。".into(),
+        ));
+    }
+    if host.contains("://") || host.contains('/') || host.contains(':') || host.contains(' ') {
+        return Err(AppError::Message(
+            "公网主机名只能是域名本身（如 mcp.example.com），不要带 https://、端口或路径。".into(),
+        ));
+    }
+    if host.len() > 253 || !host.contains('.') {
+        return Err(AppError::Message(
+            "公网主机名不是合法域名：至少包含一个点，且总长度不超过 253。".into(),
+        ));
+    }
+    let label_ok = |label: &str| {
+        !label.is_empty()
+            && label.len() <= 63
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
+    };
+    if !host.split('.').all(label_ok) {
+        return Err(AppError::Message(
+            "公网主机名包含非法字符：只允许字母、数字、连字符与点，且每段不超过 63 字符。".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Tunnel credentials embedded in a Cloudflare tunnel Token (base64 JSON).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudflareTokenClaims {
+    pub tunnel_id: String,
+    pub account_id: String,
+}
+
+fn decode_cloudflare_token(token: &str) -> Option<CloudflareTokenClaims> {
+    let token = token.trim();
+    if token.is_empty() {
+        return None;
+    }
+    let engines = [
+        base64::engine::general_purpose::STANDARD,
+        base64::engine::general_purpose::STANDARD_NO_PAD,
+        base64::engine::general_purpose::URL_SAFE_NO_PAD,
+    ];
+    for engine in engines {
+        let Ok(bytes) = engine.decode(token) else {
+            continue;
+        };
+        let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+            continue;
+        };
+        let tunnel_id = value
+            .get("t")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        let account_id = value
+            .get("a")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        if tunnel_id.is_empty() || account_id.is_empty() {
+            return None;
+        }
+        return Some(CloudflareTokenClaims {
+            tunnel_id,
+            account_id,
+        });
+    }
+    None
+}
+
+/// Validate the Token structure locally so a bad paste fails immediately
+/// instead of after a 45s cloudflared timeout.
+pub(crate) fn validate_cloudflare_token(token: &str) -> AppResult<CloudflareTokenClaims> {
+    if token.trim().is_empty() {
+        return Err(AppError::Message("隧道 Token 不能为空。".into()));
+    }
+    decode_cloudflare_token(token).ok_or_else(|| {
+        AppError::Message(
+            "Token 格式不正确：应为 Cloudflare 仪表盘「Tunnel → 配置」给出的整段 base64 JSON（含 a/t 字段）。"
+                .into(),
+        )
+    })
+}
+
+pub(crate) fn load_cloudflare_named_token() -> AppResult<Option<String>> {
+    Ok(
+        SecretStore::get_app(CLOUDFLARE_TOKEN_SCOPE, CLOUDFLARE_TOKEN_ITEM)?
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty()),
+    )
+}
+
+pub(crate) fn save_cloudflare_named_token(token: &str) -> AppResult<CloudflareTokenClaims> {
+    let claims = validate_cloudflare_token(token)?;
+    SecretStore::set_app(CLOUDFLARE_TOKEN_SCOPE, CLOUDFLARE_TOKEN_ITEM, token.trim())?;
+    Ok(claims)
+}
+
+pub(crate) fn clear_cloudflare_named_token() -> AppResult<()> {
+    SecretStore::remove_app(CLOUDFLARE_TOKEN_SCOPE, CLOUDFLARE_TOKEN_ITEM)
+}
+
+/// Never echo a tunnel token back to the UI; show a short fingerprint instead.
+pub(crate) fn mask_cloudflare_token(token: &str) -> String {
+    let token = token.trim();
+    let chars: Vec<char> = token.chars().collect();
+    if chars.len() <= 12 {
+        return "已保存".into();
+    }
+    let head: String = chars.iter().take(6).collect();
+    let tail: String = chars.iter().skip(chars.len() - 4).collect();
+    format!("{head}…{tail}")
+}
+
+pub(crate) fn validate_cloudflare_named_fields(config: &GlobalGatewayConfig) -> AppResult<()> {
+    validate_cloudflare_hostname(&config.cloudflare_hostname)?;
+    match config.cloudflare_named_auth.trim() {
+        "credentials" => {
+            if config.cloudflare_tunnel_id.trim().is_empty() {
+                return Err(AppError::Message(
+                    "本地凭据模式需要填写隧道 ID 或名称（cloudflared tunnel list 中的 UUID/名称）。".into(),
+                ));
+            }
+            let path = config.cloudflare_credentials_file.trim();
+            if path.is_empty() {
+                return Err(AppError::Message(
+                    "本地凭据模式需要填写凭据文件路径，例如 C:\\\\Users\\\\you\\\\.cloudflared\\\\<tunnel-id>.json。"
+                        .into(),
+                ));
+            }
+            if !std::path::Path::new(path).is_file() {
+                return Err(AppError::Message(format!("找不到隧道凭据文件：{path}")));
+            }
+        }
+        "token" => {}
+        other => {
+            return Err(AppError::Message(format!(
+                "不支持的命名隧道凭证方式：{other}（应为 token 或 credentials）"
+            )))
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_cloudflare_named_config(config: &GlobalGatewayConfig) -> AppResult<()> {
+    validate_cloudflare_named_fields(config)?;
+    if config.cloudflare_named_auth.trim() == "token" {
+        let token = load_cloudflare_named_token()?.ok_or_else(|| {
+            AppError::Message(
+                "尚未保存隧道 Token：请粘贴 Token 后点击「保存 Token」，再启动或测试隧道。".into(),
+            )
+        })?;
+        validate_cloudflare_token(&token)?;
+    }
+    Ok(())
+}
+
+async fn start_cloudflare_named(
+    config: &GlobalGatewayConfig,
+    _settings: &AppSettings,
+) -> AppResult<(String, Option<TunnelChild>)> {
+    validate_cloudflare_named_config(config)?;
+    let _ = cloudflare::stop_recorded_cloudflared_instance("global-mcp").await;
+    let cwd = cloudflare::managed_cloudflared_dir("global-mcp")?;
+    std::fs::create_dir_all(&cwd)?;
+    let log = crate::platform::platform()
+        .app_config_dir()?
+        .join("global-mcp-cloudflared.log");
+    let hostname = config.cloudflare_hostname.trim();
+
+    let handle = if config.cloudflare_named_auth.trim() == "credentials" {
+        let config_path = cloudflare::write_named_tunnel_config(
+            &cwd,
+            config.cloudflare_tunnel_id.trim(),
+            std::path::Path::new(config.cloudflare_credentials_file.trim()),
+            hostname,
+            config.local_port,
+        )?;
+        cloudflare::spawn_cloudflare_named_credentials_tunnel(
+            &config_path,
+            config.cloudflare_tunnel_id.trim(),
+            hostname,
+            config.local_port,
+            &cwd,
+            &log,
+            config.use_proxy,
+            config.cloudflare_http2,
+        )
+        .await?
+    } else {
+        let token = load_cloudflare_named_token()?.ok_or_else(|| {
+            AppError::Message(
+                "尚未保存隧道 Token：请粘贴 Token 后点击「保存 Token」，再启动隧道。".into(),
+            )
+        })?;
+        cloudflare::spawn_cloudflare_named_token_tunnel(
+            &token,
+            hostname,
+            config.local_port,
+            &cwd,
+            &log,
+            config.use_proxy,
+            config.cloudflare_http2,
+        )
+        .await?
+    };
+
+    let public_url = handle.public_url.clone();
+    Ok((
+        public_url,
+        Some(TunnelChild::Cloudflare {
+            child: handle.child,
+            pid: handle.pid,
+        }),
+    ))
+}
+
+/// Result of a one-shot named-tunnel self-test.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NamedTunnelTestDto {
+    pub ok: bool,
+    /// spawn | register | reachability
+    pub stage: String,
+    pub detail: String,
+    pub tunnel_id: String,
+    pub account_id: String,
+    pub public_url: String,
+    pub http_status: Option<u16>,
+    pub elapsed_ms: u64,
+}
+
+/// Connect the configured named tunnel once, wait for edge registration, probe
+/// the public `/mcp` endpoint and tear the extra connector down again.
+pub async fn test_cloudflare_named_tunnel() -> AppResult<NamedTunnelTestDto> {
+    let settings = AppSettings::load_or_default();
+    let config = settings.global_gateway.clone();
+    if config.tunnel_type != "cloudflare" {
+        return Err(AppError::Message(
+            "请先把「公网方式」设为 Cloudflare Tunnel。".into(),
+        ));
+    }
+    if config.cloudflare_mode != "named" {
+        return Err(AppError::Message(
+            "测试仅适用于命名隧道：请先把隧道模式切换为「命名隧道（自有域名）」。".into(),
+        ));
+    }
+    validate_cloudflare_named_config(&config)?;
+
+    let claims = if config.cloudflare_named_auth.trim() == "credentials" {
+        CloudflareTokenClaims {
+            tunnel_id: config.cloudflare_tunnel_id.trim().to_string(),
+            account_id: String::new(),
+        }
+    } else {
+        load_cloudflare_named_token()?
+            .as_deref()
+            .and_then(|token| validate_cloudflare_token(token).ok())
+            .unwrap_or_default()
+    };
+    let public_url = cloudflare::named_tunnel_url(&config.cloudflare_hostname);
+    let started = Instant::now();
+
+    // Never kill or duplicate a live managed tunnel: reuse it for the probe,
+    // and refuse cross-config tests instead of clobbering someone else's run.
+    let live_hostname = {
+        let mut guard = RUNTIME.lock().await;
+        guard.as_mut().and_then(|runtime| {
+            let alive = match runtime.tunnel.as_mut() {
+                Some(TunnelChild::Cloudflare { child, .. }) => matches!(child.try_wait(), Ok(None)),
+                _ => false,
+            };
+            alive.then(|| {
+                if runtime.config.cloudflare_mode == "named" {
+                    runtime.config.cloudflare_hostname.trim().to_string()
+                } else {
+                    "Cloudflare Quick Tunnel".to_string()
+                }
+            })
+        })
+    };
+    if let Some(hostname) = live_hostname {
+        if hostname != config.cloudflare_hostname.trim() {
+            return Err(AppError::Message(format!(
+                "当前已有隧道在运行（{hostname}），请先停止 MCP 服务再测试其他隧道，避免中断现有连接。"
+            )));
+        }
+        let probe = PROBE_CLIENT.get(public_mcp_url(&public_url)).send().await;
+        let (http_status, detail) = match probe {
+            Ok(response) => {
+                let status = response.status().as_u16();
+                (
+                    Some(status),
+                    format!("隧道已在运行，公网端点返回 HTTP {status}（401/403 属于认证正常拦截）。"),
+                )
+            }
+            Err(error) => (
+                None,
+                format!("隧道进程在运行，但公网端点不可达：{error}。请检查 Public Hostname、DNS 与 MCP 服务状态。"),
+            ),
+        };
+        return Ok(NamedTunnelTestDto {
+            ok: http_status.is_some(),
+            stage: "reuse".into(),
+            detail,
+            tunnel_id: claims.tunnel_id,
+            account_id: claims.account_id,
+            public_url,
+            http_status,
+            elapsed_ms: started.elapsed().as_millis() as u64,
+        });
+    }
+
+    let tunnel = match start_tunnel(&config, &settings).await {
+        Ok((_, tunnel)) => tunnel,
+        Err(error) => {
+            return Ok(NamedTunnelTestDto {
+                ok: false,
+                stage: "start".into(),
+                detail: error.to_string(),
+                tunnel_id: claims.tunnel_id,
+                account_id: claims.account_id,
+                public_url,
+                http_status: None,
+                elapsed_ms: started.elapsed().as_millis() as u64,
+            });
+        }
+    };
+    let registered_ms = started.elapsed().as_millis() as u64;
+
+    let probe = PROBE_CLIENT.get(public_mcp_url(&public_url)).send().await;
+    if let Some(tunnel) = tunnel {
+        let _ = stop_tunnel_child(tunnel, true).await;
+    }
+
+    let (http_status, reachable_detail) = match probe {
+        Ok(response) => {
+            let status = response.status().as_u16();
+            (Some(status), format!("公网端点返回 HTTP {status}"))
+        }
+        Err(error) => (None, error.to_string()),
+    };
+    let ok = http_status.is_some();
+    let detail = if ok {
+        format!(
+            "隧道已连上 Cloudflare 边缘（{registered_ms} ms），{}。401/403 属于认证正常拦截，说明链路可达。",
+            reachable_detail
+        )
+    } else {
+        format!(
+            "隧道进程已连上边缘，但公网端点不可达（{reachable_detail}）。请检查仪表盘 Public Hostname 是否指向本机端口 {}、DNS 是否已指向该隧道、MCP 服务是否在运行。",
+            config.local_port
+        )
+    };
+
+    Ok(NamedTunnelTestDto {
+        ok,
+        stage: "reachability".into(),
+        detail,
+        tunnel_id: claims.tunnel_id,
+        account_id: claims.account_id,
+        public_url,
+        http_status,
+        elapsed_ms: started.elapsed().as_millis() as u64,
+    })
+}
+
 fn local_mcp_url(port: u16) -> String {
     format!("http://127.0.0.1:{port}/mcp")
 }
@@ -567,20 +1042,82 @@ mod tests {
     }
 
     #[test]
-    fn force_restart_requires_enabled_cloudflare_quick_config() {
-        assert!(validate_cloudflare_quick_restart(&quick_tunnel_config()).is_ok());
+    fn force_restart_requires_cloudflare_tunnel_config() {
+        assert!(validate_cloudflare_restart(&quick_tunnel_config()).is_ok());
 
         let mut disabled = quick_tunnel_config();
         disabled.enabled = false;
-        assert!(validate_cloudflare_quick_restart(&disabled).is_err());
+        assert!(validate_cloudflare_restart(&disabled).is_err());
 
         let mut frp = quick_tunnel_config();
         frp.tunnel_type = "frp".into();
-        assert!(validate_cloudflare_quick_restart(&frp).is_err());
+        assert!(validate_cloudflare_restart(&frp).is_err());
 
+        // Named tunnels are restarted too, but need a hostname first.
         let mut named = quick_tunnel_config();
         named.cloudflare_mode = "named".into();
-        assert!(validate_cloudflare_quick_restart(&named).is_err());
+        assert!(validate_cloudflare_restart(&named).is_err());
+        named.cloudflare_hostname = "mcp.example.com".into();
+        assert!(validate_cloudflare_restart(&named).is_ok());
+    }
+
+    #[test]
+    fn named_hostname_validation_rejects_urls_and_bad_labels() {
+        assert!(validate_cloudflare_hostname("mcp.example.com").is_ok());
+        assert!(validate_cloudflare_hostname(" a-b.c-d.xyz ").is_ok());
+        assert!(validate_cloudflare_hostname("https://mcp.example.com").is_err());
+        assert!(validate_cloudflare_hostname("mcp.example.com:8443").is_err());
+        assert!(validate_cloudflare_hostname("mcp").is_err());
+        assert!(validate_cloudflare_hostname("-bad.example.com").is_err());
+        assert!(validate_cloudflare_hostname("mcp example.com").is_err());
+        assert!(validate_cloudflare_hostname("").is_err());
+    }
+
+    #[test]
+    fn tunnel_token_claims_are_parsed_and_masked() {
+        let payload = r#"{"a":"597cee9462d93854a2059c9cd07932e1","t":"6f8e5e05-e045-4fdd-8651-b16ab4fd67a8","s":"secret"}"#;
+        let token = base64::engine::general_purpose::STANDARD.encode(payload);
+        let claims = validate_cloudflare_token(&token).expect("valid token");
+        assert_eq!(claims.tunnel_id, "6f8e5e05-e045-4fdd-8651-b16ab4fd67a8");
+        assert_eq!(claims.account_id, "597cee9462d93854a2059c9cd07932e1");
+
+        let masked = mask_cloudflare_token(&token);
+        assert!(masked.contains('…'));
+        assert!(!masked.contains("secret"));
+        assert!(masked.len() < token.len());
+
+        assert!(validate_cloudflare_token("not-a-token").is_err());
+        assert!(validate_cloudflare_token("   ").is_err());
+    }
+
+    #[test]
+    fn named_public_url_is_stable_and_quick_url_is_untouched() {
+        let mut named = quick_tunnel_config();
+        named.cloudflare_mode = "named".into();
+        named.cloudflare_hostname = "mcp.example.com".into();
+        named.public_url = "https://stale.trycloudflare.com".into();
+        assert_eq!(resolved_public_url(&named), "https://mcp.example.com");
+
+        let mut quick = quick_tunnel_config();
+        quick.public_url = "https://abc.trycloudflare.com/".into();
+        assert_eq!(resolved_public_url(&quick), "https://abc.trycloudflare.com");
+    }
+
+    #[test]
+    fn quick_rate_limit_flags_only_429_errors() {
+        assert!(is_quick_rate_limited(&AppError::Message(
+            "quick tunnel provisioning failed with status 429".into()
+        )));
+        assert!(is_quick_rate_limited(&AppError::Message(
+            "Cloudflare 频率限制".into()
+        )));
+        assert!(!is_quick_rate_limited(&AppError::Message(
+            "Provided Tunnel token is not valid.".into()
+        )));
+        assert!(is_quick_tunnel(&quick_tunnel_config()));
+        let mut named = quick_tunnel_config();
+        named.cloudflare_mode = "named".into();
+        assert!(!is_quick_tunnel(&named));
     }
 
     #[test]

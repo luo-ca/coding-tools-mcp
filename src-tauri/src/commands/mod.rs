@@ -31,9 +31,10 @@ pub use frp_profiles::{
     set_last_workspace, set_proxy,
 };
 pub use global_gateway::{
-    check_global_gateway_health, get_gemini_local_bridge_status, get_global_gateway_config,
-    get_global_gateway_status, prepare_gemini_local_bridge, restart_global_cloudflare_tunnel,
-    set_global_gateway_config,
+    check_global_gateway_health, clear_global_cloudflare_token, get_gemini_local_bridge_status,
+    get_global_cloudflare_token_status, get_global_gateway_config, get_global_gateway_status,
+    prepare_gemini_local_bridge, restart_global_cloudflare_tunnel, save_global_cloudflare_token,
+    set_global_gateway_config, test_global_cloudflare_named_tunnel,
 };
 pub use history::list_history_sessions;
 pub use lan_peers::{
