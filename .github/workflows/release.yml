@@ -390,7 +390,7 @@ jobs:
           fi
 
       - name: 创建或补充 Release（仅成功平台）
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           repository: ${{ github.repository }}
           token: ${{ secrets.GITHUB_TOKEN }}
