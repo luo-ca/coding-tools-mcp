@@ -28,7 +28,7 @@ onMounted(() => {
   } catch (error) {
     console.warn("[ThemeToggle] failed to read saved theme:", error);
   }
-  const initialDark = saved !== "light";
+  const initialDark = saved === "dark";
   applyTheme(initialDark);
   window.addEventListener(APP_EVENTS.TOGGLE_THEME, handleToggleEvent);
 });

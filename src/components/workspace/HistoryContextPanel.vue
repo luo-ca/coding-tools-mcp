@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
       </div>
 
       <p v-if="reviewError" class="ui-muted mb-2" role="status">{{ reviewError }}</p>
-      <div class="max-h-[380px] space-y-2 overflow-y-auto rounded-2xl bg-[var(--ui-surface-subtle)] p-2.5">
+      <div class="max-h-[380px] space-y-2 overflow-y-auto rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-subtle)] p-2.5">
         <!-- Sticky Search Bar (zero backdrop-filter inside scroll area) -->
         <div class="sticky top-0 z-10 bg-[var(--ui-surface-subtle)] pb-1.5 pt-0.5">
           <div class="relative">
@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
               v-model="sessionSearch"
               type="text"
               placeholder="搜索历史会话标题、编号…"
-              class="h-8 w-full rounded-xl border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] pl-7 pr-3 text-xs text-[var(--ui-text)] outline-none transition focus:border-[var(--ui-accent)]"
+              class="h-8 w-full rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] pl-7 pr-3 text-xs text-[var(--ui-text)] outline-none transition focus:border-[var(--ui-accent)]"
             />
           </div>
         </div>
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
         <div
           v-for="session in filteredSessions"
           :key="session.number"
-          class="flex gap-3 rounded-xl border border-[var(--ui-line)]/50 bg-[var(--ui-surface)]/60 p-2.5 transition hover:bg-[var(--ui-surface-hover)]"
+          class="flex gap-3 rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)]/50 bg-[var(--ui-surface)]/60 p-2.5 transition hover:bg-[var(--ui-surface-hover)]"
         >
           <input
             :aria-label="`注入会话 ${session.number} ${session.title}`"
@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
           />
           <span class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="rounded bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ui-accent)]">
+              <span class="rounded-[var(--ui-radius-tag)] bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ui-accent)]">
                 #{{ session.number }}
               </span>
               <span class="block truncate text-xs font-semibold text-[var(--ui-text)]">{{ session.title || "开发会话" }}</span>
@@ -318,17 +318,17 @@ onBeforeUnmount(() => {
         </div>
         <History :size="16" class="text-[var(--ui-text-muted)]" />
       </div>
-      <div class="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-[var(--ui-line)] p-2">
+      <div class="max-h-72 space-y-1 overflow-y-auto rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] p-2">
         <button
           v-for="task in recentTasks"
           :key="task.id"
           type="button"
-          class="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-[var(--ui-surface-hover)]"
+          class="flex w-full min-w-0 items-center gap-2 rounded-[var(--ui-radius-control)] px-3 py-2 text-left hover:bg-[var(--ui-surface-hover)]"
           @click="openTask(task.id)"
         >
-          <span class="shrink-0 text-[10px] text-[var(--ui-text-muted)]">{{ task.kind }}</span>
+          <span class="shrink-0 text-[11px] text-[var(--ui-text-muted)]">{{ task.kind }}</span>
           <span class="min-w-0 flex-1 truncate text-xs font-medium">{{ task.title }}</span>
-          <span class="shrink-0 text-[10px] text-[var(--ui-text-muted)]">{{ statusPresentation(task.status).label }}</span>
+          <span class="shrink-0 text-[11px] text-[var(--ui-text-muted)]">{{ statusPresentation(task.status).label }}</span>
         </button>
       </div>
     </div>

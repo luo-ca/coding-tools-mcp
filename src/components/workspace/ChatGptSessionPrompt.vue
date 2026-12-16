@@ -43,7 +43,7 @@ onBeforeUnmount(() => {
   <section class="ui-inset p-4" aria-labelledby="chatgpt-session-prompt-title">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex min-w-0 items-center gap-3">
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]"><History :size="17" /></span>
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ui-radius-card)] bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]"><History :size="17" /></span>
         <div class="min-w-0">
           <h3 id="chatgpt-session-prompt-title" class="text-sm font-semibold">ChatGPT 新会话启动提示词</h3>
           <p class="mt-0.5 text-xs leading-5 text-[var(--ui-text-muted)]">当前会话默认记录；旧会话由面板选择后按需注入。</p>
@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
     </div>
     <Transition name="prompt-expand">
       <div v-if="expanded" id="chatgpt-session-prompt-content" class="mt-4 border-t border-[var(--ui-line)] pt-4">
-        <pre class="whitespace-pre-wrap break-words rounded-2xl bg-[var(--ui-surface-subtle)] p-3 font-mono text-xs leading-5 text-[var(--ui-text-secondary)]">{{ sessionPrompt }}</pre>
+        <pre class="whitespace-pre-wrap break-words rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-subtle)] p-3 font-mono text-xs leading-5 text-[var(--ui-text-secondary)]">{{ sessionPrompt }}</pre>
         <p class="mt-2 text-xs leading-5 text-[var(--ui-text-muted)]">复制后粘贴到使用当前工作区 MCP 连接器的 ChatGPT 新会话。</p>
       </div>
     </Transition>

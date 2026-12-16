@@ -399,7 +399,7 @@ onMounted(() => {
               />
               <p
                 v-if="runtime.launchAtLogin && runtime.launchInLightweightMode && !runtime.restoreRuntimeStateOnLaunch"
-                class="text-xs leading-5 text-amber-700 dark:text-amber-300"
+                class="text-xs leading-5 text-[var(--ui-warning)]"
               >
                 提示：若希望开机轻量启动后 MCP 服务自动就绪，建议同时开启下方「启动时恢复 MCP 服务」。
               </p>
@@ -490,7 +490,7 @@ onMounted(() => {
               <h2>Coding Tools MCP</h2>
               <p>本地 AI 开发工作台 · v{{ APP_VERSION }}</p>
             </div>
-            <img :src="appIcon" alt="" class="size-11 rounded-xl" />
+            <img :src="appIcon" alt="" class="size-11 rounded-[var(--ui-radius-inset)]" />
           </div>
           <p class="ui-secondary text-sm leading-6">统一编排多工作区上下文、跨设备联邦路由、AI 修改快照对比与任务验收门禁。</p>
           <div class="ui-actions mt-5">

@@ -55,7 +55,7 @@ function move(e:KeyboardEvent,index:number){let next=index;if(["ArrowRight","Arr
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: 12px;
   border: 1px solid var(--ui-line);
   background: var(--ui-surface-subtle);
   cursor: pointer;
@@ -81,7 +81,7 @@ function move(e:KeyboardEvent,index:number){let next=index;if(["ArrowRight","Arr
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
-  border-radius: 12px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.12);
@@ -117,7 +117,7 @@ function move(e:KeyboardEvent,index:number){let next=index;if(["ArrowRight","Arr
 
 @container subnav-stage (max-width: 540px) {
   .palette-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .palette-card { gap: 8px; padding: 8px; border-radius: 12px; }
-  .palette-swatch { width: 28px; height: 28px; flex-basis: 28px; border-radius: 9px; }
+  .palette-card { gap: 8px; padding: 8px; }
+  .palette-swatch { width: 28px; height: 28px; flex-basis: 28px; border-radius: 8px; }
 }
 </style>

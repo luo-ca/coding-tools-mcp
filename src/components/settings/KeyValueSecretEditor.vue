@@ -43,19 +43,19 @@ function removeRow(index: number) {
         type="text"
         :placeholder="keyPlaceholder"
         :disabled="disabled"
-        class="h-8 w-36 rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
+        class="h-8 w-36 rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
       />
       <input
         v-model="row.value"
         :type="row.secret ? 'password' : 'text'"
         :placeholder="row.hasStoredSecret ? '已加密保存（留空保持不变）' : valuePlaceholder"
         :disabled="disabled"
-        class="h-8 min-w-0 flex-1 rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
+        class="h-8 min-w-0 flex-1 rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
       />
       <button
         type="button"
         :disabled="disabled"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border transition"
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--ui-radius-tag)] border transition"
         :class="
           row.secret
             ? 'border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]'
@@ -69,7 +69,7 @@ function removeRow(index: number) {
       <button
         type="button"
         :disabled="disabled"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--ui-text-muted)] hover:text-[var(--ui-danger)]"
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--ui-radius-tag)] text-[var(--ui-text-muted)] hover:text-[var(--ui-danger)]"
         :aria-label="deleteAriaLabel"
         @click="removeRow(idx)"
       >

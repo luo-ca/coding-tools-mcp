@@ -67,7 +67,7 @@ onMounted(() => {
     <GlassCard class="min-w-0">
       <div class="ui-section-heading flex-wrap">
         <div class="flex items-center gap-3">
-          <div class="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]">
+          <div class="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--ui-radius-inset)] bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]">
             <SquareTerminal :size="17" />
           </div>
           <div>
@@ -87,7 +87,7 @@ onMounted(() => {
 
       <p v-if="error" class="ui-danger mb-4 text-xs" role="alert">读取日志失败：{{ error }}。请点击刷新重试。</p>
 
-      <div class="overflow-hidden rounded-[20px] border border-white/10 bg-[var(--ui-log-bg)] shadow-inner">
+      <div class="overflow-hidden rounded-[var(--ui-radius-inset)] border border-white/10 bg-[var(--ui-log-bg)] shadow-inner">
         <div class="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[11px] text-slate-400">
           <div class="flex items-center gap-1.5">
             <span class="h-2.5 w-2.5 rounded-full bg-rose-500/70" />
@@ -101,7 +101,7 @@ onMounted(() => {
         <div class="min-h-[340px] max-h-[58dvh] space-y-4 overflow-auto p-4 font-mono text-xs leading-5 text-[var(--ui-log-text)]">
           <div v-for="chunk in logs" :key="chunk.name" class="space-y-1.5">
             <div class="inline-block rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">{{ chunk.name }}</div>
-            <pre class="whitespace-pre-wrap break-words pl-1 text-[11.5px] leading-relaxed opacity-90">{{ chunk.content }}</pre>
+            <pre class="whitespace-pre-wrap break-words pl-1 text-[11px] leading-relaxed opacity-90">{{ chunk.content }}</pre>
           </div>
           <p v-if="!logsBusy && !error && logs.length === 0" class="py-10 text-center text-slate-400">当前工作区暂无日志记录</p>
         </div>

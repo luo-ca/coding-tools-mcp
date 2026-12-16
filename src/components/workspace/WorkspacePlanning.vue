@@ -250,7 +250,7 @@ async function remove() {
             @click="select(entry.item.id)"
           >
             <div class="flex items-center justify-between gap-2">
-              <span class="rounded-full bg-[var(--ui-surface)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--ui-text-muted)]">
+              <span class="rounded-full bg-[var(--ui-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-text-muted)]">
                 {{ entry.kind === "plan" ? "计划" : "目标" }}
               </span>
               <StatusPill :status="entry.item.status" />
@@ -303,11 +303,11 @@ async function remove() {
                 <span class="shrink-0"><StatusPill :status="step.status" /></span>
               </div>
 
-              <details v-if="step.notes" class="mt-2.5 min-w-0 rounded-[14px] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)]">
+              <details v-if="step.notes" class="mt-2.5 min-w-0 rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)]">
                 <summary class="flex cursor-pointer items-center gap-1.5 px-3 py-2 text-[11px] text-[var(--ui-text-muted)]">
                   <FileText :size="12" class="shrink-0 text-[var(--ui-accent)]" />步骤备注 · 点击展开
                 </summary>
-                <p class="whitespace-pre-wrap break-words border-t border-[var(--ui-line)] px-3 py-2.5 text-[11.5px] leading-5 text-[var(--ui-text-secondary)]">
+                <p class="whitespace-pre-wrap break-words border-t border-[var(--ui-line)] px-3 py-2.5 text-[11px] leading-5 text-[var(--ui-text-secondary)]">
                   {{ step.notes }}
                 </p>
               </details>
@@ -354,13 +354,13 @@ async function remove() {
             <li
               v-for="record in displayedVerification"
               :key="record.originalIndex"
-              class="whitespace-pre-wrap break-words rounded-[14px] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] p-3 text-xs"
+              class="whitespace-pre-wrap break-words rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] p-3 text-xs"
             >
-              <div class="mb-1 flex items-center gap-2 text-[10.5px] text-[var(--ui-text-muted)]">
+              <div class="mb-1 flex items-center gap-2 text-[11px] text-[var(--ui-text-muted)]">
                 <span class="font-mono font-semibold text-[var(--ui-accent)]">#{{ record.originalIndex + 1 }}</span>
                 <span v-if="record.isLatest" class="rounded-full bg-[var(--ui-success-soft)] px-2 py-0.5 font-semibold text-[var(--ui-success)]">最新验证</span>
               </div>
-              <div class="text-[11.5px] leading-relaxed text-[var(--ui-text-secondary)]">{{ record.text }}</div>
+              <div class="text-[11px] leading-relaxed text-[var(--ui-text-secondary)]">{{ record.text }}</div>
             </li>
           </ul>
         </div>

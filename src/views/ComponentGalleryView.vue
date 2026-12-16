@@ -26,9 +26,9 @@ const modal = ref(false);
   <section class="page-scroll">
     <PageShell>
       <PageHeader
-        kicker="Design System 2.0 · 仅开发环境"
-        title="克制雾面毛玻璃组件画廊"
-        description="检验浅色/深色主题、六套品牌色、三层光学层次（悬浮玻璃岛 / Bento 雾面主卡 / 零模糊内嵌层）与键盘交互状态。"
+        kicker="Design System 3.0 · 仅开发环境"
+        title="组件画廊"
+        description="检验浅色/深色主题、六套品牌色、平铺画布与面板层级（8px 控件 / 12px 行 / 16px 面板 / 20px 浮层）与键盘交互状态。"
       />
 
       <div class="ui-bento-grid">
@@ -36,7 +36,7 @@ const modal = ref(false);
           <div class="ui-section-heading">
             <div>
               <h2>品牌强调色调色板</h2>
-              <p>切换全局强调色，雾面背景与卡片边缘高光同步响应。</p>
+              <p>切换全局强调色，聚焦态、主按钮与选中行同步响应。</p>
             </div>
           </div>
           <PalettePicker />
@@ -45,8 +45,8 @@ const modal = ref(false);
         <GlassCard>
           <div class="ui-section-heading">
             <div>
-              <h2>按钮与状态胶囊</h2>
-              <p>全胶囊/大圆角操作控件与独立语义色徽章。</p>
+              <h2>按钮与状态标签</h2>
+              <p>8px 圆角操作控件与独立语义色标签。</p>
             </div>
           </div>
           <div class="ui-actions">
@@ -70,8 +70,8 @@ const modal = ref(false);
       <GlassCard class="ui-stack">
         <div class="ui-section-heading">
           <div>
-            <h2>表单、胶囊导航与保存反馈</h2>
-            <p>内嵌控件采用同心圆角（14px / 18px / 999px），支持完整键盘无障碍导航。</p>
+            <h2>表单、分段控件与保存反馈</h2>
+            <p>控件圆角 8px、内嵌层 12px、状态标签 6px，支持完整键盘无障碍导航。</p>
           </div>
         </div>
         <div class="ui-two-col">
@@ -109,7 +109,7 @@ const modal = ref(false);
         </EmptyState>
       </GlassCard>
 
-      <ModalDialog :open="modal" title="雾面大圆角浮层" description="支持 Escape 关闭与焦点环锁定（Focus Trap）。" @close="modal = false">
+      <ModalDialog :open="modal" title="对话框浮层" description="支持 Escape 关闭与焦点环锁定（Focus Trap）。" @close="modal = false">
         <div class="flex justify-end">
           <BaseButton @click="modal = false">完成预览</BaseButton>
         </div>

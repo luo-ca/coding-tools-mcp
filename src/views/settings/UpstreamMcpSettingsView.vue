@@ -202,7 +202,7 @@ function saveThresholdInput() {
                   max="200"
                   :disabled="globalBusy || !overview.enabled"
                   aria-label="直出告警阈值"
-                  class="h-7 w-16 rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 text-right font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
+                  class="h-7 w-16 rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 text-right font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
                   @blur="saveThresholdInput"
                   @keydown.enter.prevent="saveThresholdInput"
                 />

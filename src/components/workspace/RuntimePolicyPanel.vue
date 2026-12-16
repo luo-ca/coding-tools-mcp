@@ -328,7 +328,7 @@ useUnsavedChanges("工作区执行策略", dirty, save);
             </button>
 
             <div v-if="hasRestrictedSources" class="flex items-center gap-2">
-              <span class="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+              <span class="rounded-full border border-[var(--ui-warning)]/30 bg-[var(--ui-warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-warning)]">
                 已覆盖来源筛选
               </span>
               <BaseButton variant="ghost" size="sm" @click="resetSourcesToInherit">
@@ -363,7 +363,7 @@ useUnsavedChanges("工作区执行策略", dirty, save);
                 <label
                   v-for="option in AGENT_SOURCE_OPTIONS"
                   :key="option.value"
-                  class="mb-2 flex cursor-pointer gap-2.5 rounded-2xl border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5"
+                  class="mb-2 flex cursor-pointer gap-2.5 rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-3"
                 >
                   <input
                     type="checkbox"
@@ -381,7 +381,7 @@ useUnsavedChanges("工作区执行策略", dirty, save);
                 <label
                   v-for="option in AGENT_SOURCE_OPTIONS"
                   :key="option.value"
-                  class="mb-2 flex cursor-pointer gap-2.5 rounded-2xl border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5"
+                  class="mb-2 flex cursor-pointer gap-2.5 rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-3"
                 >
                   <input
                     type="checkbox"

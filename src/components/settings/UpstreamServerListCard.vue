@@ -96,7 +96,7 @@ function secretCount(item: UpstreamServerOverviewDto): number {
               </h3>
               <span
                 v-if="advanced"
-                class="rounded-md bg-[var(--ui-accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ui-accent)]"
+                class="rounded-[var(--ui-radius-tag)] bg-[var(--ui-accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ui-accent)]"
                 title="工具名前缀别名"
               >
                 {{ item.config.alias }}

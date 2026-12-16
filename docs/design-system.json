@@ -1,18 +1,20 @@
 {
-  "style": "frosted-glass-desktop",
+  "style": "flat-neutral-canvas",
   "purpose": "管理 AI 开发过程",
   "source": "src/styles/design-system.css",
   "fonts": {
-    "title": 26,
-    "section": 16,
+    "title": 24,
+    "section": 15,
     "body": 14,
     "auxiliary": 12
   },
   "spacingBase": 4,
   "radius": {
-    "control": 12,
-    "panel": 24,
-    "overlay": 28
+    "tag": 6,
+    "control": 8,
+    "inset": 12,
+    "panel": 16,
+    "overlay": 20
   },
   "buttonHeight": {
     "default": 36,
@@ -22,6 +24,6 @@
     1000,
     700
   ],
-  "colors": "semantic tokens; existing palette; independent success/warning/danger",
-  "motion": "150ms; reduced-motion supported"
+  "colors": "semantic tokens; six palettes with separate accent-text and solid-fill anchors; all text >= 4.5:1 in light and dark",
+  "motion": "120ms; reduced-motion supported"
 }

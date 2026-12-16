@@ -73,18 +73,18 @@ const mcpRunning = computed(() => globalMcpRuntimeState.value === "running");
       </div>
 
       <!-- Persistent Global Search Trigger -->
-      <div class="px-1.5 pb-1.5 pt-1">
+      <div class="px-1 pb-2">
         <button
           type="button"
           aria-label="全局搜索设置与项目"
-          class="flex h-8.5 w-full items-center justify-between gap-2 rounded-full border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-3 text-xs text-[var(--ui-text-muted)] transition hover:border-[var(--ui-line-strong)] hover:bg-[var(--ui-surface-hover)] hover:text-[var(--ui-text)]"
+          class="flex h-8 w-full items-center justify-between gap-2 rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-2.5 text-xs text-[var(--ui-text-muted)] transition hover:border-[var(--ui-line-strong)] hover:text-[var(--ui-text)]"
           @click="emit('openSearch'); navOpen = false"
         >
           <span class="inline-flex min-w-0 items-center gap-2 truncate">
-            <Search :size="13.5" class="shrink-0 text-[var(--ui-accent)]" />
-            <span class="truncate">全局搜索</span>
+            <Search :size="13" class="shrink-0" />
+            <span class="truncate">搜索项目与设置</span>
           </span>
-          <kbd class="shrink-0 rounded-full border border-[var(--ui-line)] bg-[var(--ui-surface)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--ui-text-muted)]">
+          <kbd class="shrink-0 font-mono text-[11px] text-[var(--ui-text-muted)]">
             {{ shortcutHint }}
           </kbd>
         </button>
@@ -121,7 +121,7 @@ const mcpRunning = computed(() => globalMcpRuntimeState.value === "running");
             <span>我的项目</span>
             <span
               v-if="workspaces.length"
-              class="rounded-full bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[var(--ui-text-muted)]"
+              class="rounded-full bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--ui-text-muted)]"
             >
               {{ workspaces.length }}
             </span>
@@ -157,7 +157,7 @@ const mcpRunning = computed(() => globalMcpRuntimeState.value === "running");
           </button>
         </div>
 
-        <div class="space-y-0.5" @click="navOpen = false">
+        <div class="space-y-1" @click="navOpen = false">
           <slot name="sidebar" />
         </div>
       </nav>
@@ -179,8 +179,8 @@ const mcpRunning = computed(() => globalMcpRuntimeState.value === "running");
           :class="`is-${healthTone}`"
           @click="emit('openHealth'); navOpen = false"
         >
-          <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--ui-surface)]">
-            <Activity :size="15" />
+          <div class="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--ui-radius-control)] bg-[var(--ui-surface-subtle)]">
+            <Activity :size="14" />
           </div>
           <span class="min-w-0 flex-1">
             <strong class="truncate">连接状态 · {{ globalHealthSummary.label }}</strong>

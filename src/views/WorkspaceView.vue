@@ -255,8 +255,8 @@ onBeforeUnmount(() => {
 <template>
   <div class="workspace-route">
     <div v-if="loadError || renderError" class="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-8">
-      <div class="ui-surface w-full max-w-lg rounded-[24px] p-6 text-center">
-        <div class="mx-auto mb-3 grid size-11 place-items-center rounded-2xl bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]">!</div>
+      <div class="ui-surface w-full max-w-lg p-6 text-center">
+        <div class="mx-auto mb-3 grid size-10 place-items-center rounded-[var(--ui-radius-inset)] bg-[var(--ui-danger-soft)] text-[var(--ui-danger)]">!</div>
         <h2 class="text-base font-semibold">工作区页面加载失败</h2>
         <p class="mt-2 break-words text-xs leading-5 text-[var(--ui-text-muted)]">{{ loadError || renderError }}</p>
         <BaseButton class="mt-5" @click="load(workspaceId)">重新加载</BaseButton>

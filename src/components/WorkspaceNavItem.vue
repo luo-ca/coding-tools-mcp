@@ -53,14 +53,14 @@ const subtitle = computed(() => {
     @click="$emit('click')"
   >
     <div
-      class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[11px] border transition-colors"
+      class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[var(--ui-radius-control)] border transition-colors"
       :class="
         active
           ? 'border-[var(--ui-accent)]/25 bg-[var(--ui-accent)]/12 text-[var(--ui-accent)]'
           : 'border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] text-[var(--ui-text-secondary)] group-hover:text-[var(--ui-text)]'
       "
     >
-      <Folder :size="15" class="!mt-0" />
+      <Folder :size="14" class="!mt-0" />
     </div>
     <span class="min-w-0 flex-1">
       <span class="flex items-center justify-between gap-2">

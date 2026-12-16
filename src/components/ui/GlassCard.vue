@@ -16,7 +16,7 @@ withDefaults(
     class="ui-surface min-w-0 max-w-full"
     :class="[
       {
-        'p-6': padded,
+        'p-5': padded,
         'ui-surface--focal': variant === 'focal',
       },
     ]"

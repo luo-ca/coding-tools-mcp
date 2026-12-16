@@ -22,7 +22,7 @@ function iconFor(kind: string) {
           v-for="toast in toasts"
           :key="toast.id"
           :role="toast.kind === 'error' || toast.kind === 'warning' ? 'alert' : 'status'"
-          class="ui-overlay flex items-start gap-3 rounded-[22px] px-4 py-3.5"
+          class="ui-overlay flex items-start gap-3 rounded-[var(--ui-radius-inset)] px-4 py-3"
         >
           <div
             class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full"

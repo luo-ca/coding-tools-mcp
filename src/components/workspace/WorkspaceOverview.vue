@@ -191,7 +191,7 @@ onMounted(() => {
 
         <div class="ui-inset mb-3.5 flex items-center justify-between gap-3 px-3.5 py-2.5">
           <div class="flex min-w-0 items-center gap-2.5">
-            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]">
+            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--ui-radius-control)] bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]">
               <GitBranch :size="14" />
             </span>
             <div class="min-w-0">

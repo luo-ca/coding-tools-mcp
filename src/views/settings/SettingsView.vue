@@ -141,19 +141,14 @@ function itemIcon(id: string) {
       <div class="ui-subnav-layout">
         <!-- Left Secondary Matte Glass Navigation Rail -->
         <aside class="ui-subnav-rail" aria-label="设置分类导航">
-          <div class="px-2 pb-1.5">
-            <h1 class="text-[14px] font-semibold tracking-tight text-[var(--ui-text)]">应用设置</h1>
-            <p class="mt-0.5 text-[11px] text-[var(--ui-text-muted)]">常用设置优先，高级配置按需展开</p>
-          </div>
-
-          <div class="relative mb-2 px-1">
+          <div class="relative mb-1 px-1 pt-1">
             <Search :size="13" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ui-text-muted)]" />
             <input
               v-model="filterQuery"
               type="text"
               aria-label="筛选设置页面"
               placeholder="筛选设置项…"
-              class="h-7.5 w-full rounded-full border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] pl-8 pr-7 text-xs text-[var(--ui-text)] outline-none transition focus:border-[var(--ui-accent)] focus:bg-[var(--ui-surface-raised)]"
+              class="h-8 w-full rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] pl-8 pr-7 text-xs text-[var(--ui-text)] outline-none transition placeholder:text-[var(--ui-text-muted)] focus:border-[var(--ui-accent)]"
             />
             <button
               v-if="filterQuery"
@@ -200,10 +195,10 @@ function itemIcon(id: string) {
 
         <!-- Right Single-Topic Content Stage -->
         <div class="ui-subnav-stage min-w-0 space-y-4">
-          <header class="border-b border-[var(--ui-line)] pb-3.5">
+          <header class="border-b border-[var(--ui-line)] pb-3">
             <div class="min-w-0">
-              <span class="text-xs font-semibold text-[var(--ui-accent)]">{{ currentGroupName }}</span>
-              <h2 class="mt-0.5 text-2xl font-semibold tracking-tight text-[var(--ui-text)]">{{ currentItem.label }}</h2>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ui-text-muted)]">{{ currentGroupName }}</span>
+              <h2 class="mt-0.5 text-[22px] font-semibold tracking-tight text-[var(--ui-text)]">{{ currentItem.label }}</h2>
               <p class="mt-1 text-[13px] text-[var(--ui-text-secondary)]">{{ currentItem.subtitle }}</p>
             </div>
           </header>

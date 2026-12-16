@@ -41,12 +41,12 @@ const emit = defineEmits<{
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs font-semibold text-[var(--ui-text)]">{{ item.sourceLabel }}</span>
               <span class="font-mono text-[11px] text-[var(--ui-text-muted)]">{{ item.displayPath }}</span>
-              <span class="rounded-full border border-[var(--ui-line)] px-1.5 py-0.5 text-[10px] text-[var(--ui-text-secondary)]">
+              <span class="rounded-full border border-[var(--ui-line)] px-1.5 py-0.5 text-[11px] text-[var(--ui-text-secondary)]">
                 {{ item.connectMode === 'http' ? 'HTTP 直连' : 'mcp-stdio 桥接' }}
               </span>
               <span
                 v-if="item.restoredAtMs"
-                class="rounded-full bg-[var(--ui-success-soft)] px-1.5 py-0.5 text-[10px] text-[var(--ui-success)]"
+                class="rounded-full bg-[var(--ui-success-soft)] px-1.5 py-0.5 text-[11px] text-[var(--ui-success)]"
               >
                 已还原
               </span>

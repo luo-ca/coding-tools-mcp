@@ -144,7 +144,7 @@ const auditFormatters = {
           v-if="loading && records.length === 0"
           class="flex min-h-[300px] flex-col items-center justify-center gap-3 text-sm text-[var(--ui-text-muted)]"
         >
-          <div class="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--ui-surface-subtle)]">
+          <div class="grid h-12 w-12 place-items-center rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-subtle)]">
             <RefreshCw :size="20" class="animate-spin text-[var(--ui-accent)]" />
           </div>
           <p class="text-xs font-medium">正在读取审计日志记录…</p>

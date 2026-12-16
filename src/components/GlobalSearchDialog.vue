@@ -142,7 +142,7 @@ function categoryIcon(category: SearchCategory) {
             type="text"
             aria-label="全局搜索"
             placeholder="搜索工作区、设置项（如：端口、Gemini、局域网、白名单、代理）或页面…"
-            class="h-7 min-w-0 flex-1 bg-transparent text-[14.5px] text-[var(--ui-text)] outline-none placeholder:text-[var(--ui-text-muted)]"
+            class="h-7 min-w-0 flex-1 bg-transparent text-sm text-[var(--ui-text)] outline-none placeholder:text-[var(--ui-text-muted)]"
           />
           <button
             v-if="query"
@@ -185,7 +185,7 @@ function categoryIcon(category: SearchCategory) {
               >
                 <div class="flex min-w-0 flex-1 items-center gap-3">
                   <div
-                    class="grid h-8 w-8 shrink-0 place-items-center rounded-[11px] border border-[var(--ui-line)]"
+                    class="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--ui-radius-control)] border border-[var(--ui-line)]"
                     :class="
                       item.flatIndex === activeIndex
                         ? 'bg-[var(--ui-surface-raised)] text-[var(--ui-accent)]'
@@ -196,12 +196,12 @@ function categoryIcon(category: SearchCategory) {
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                      <strong class="truncate text-[13.5px] font-semibold text-[var(--ui-text)]">
+                      <strong class="truncate text-[13px] font-semibold text-[var(--ui-text)]">
                         {{ item.entry.title }}
                       </strong>
                       <span
                         v-if="item.entry.badge"
-                        class="shrink-0 rounded-full border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--ui-text-muted)]"
+                        class="shrink-0 rounded-full border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-text-muted)]"
                       >
                         {{ item.entry.badge }}
                       </span>

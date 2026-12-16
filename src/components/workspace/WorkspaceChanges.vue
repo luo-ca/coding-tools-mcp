@@ -202,7 +202,7 @@ onUnmounted(() => {
                       ? 'bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]'
                       : 'bg-[var(--ui-success-soft)] text-[var(--ui-success)]'
                 "
-                class="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold"
+                class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
               >
                 {{ review.scope === "operation" ? "单次操作" : review.scope === "session" ? "会话聚合" : "工作区全局" }}
               </span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GitBranch, LayoutGrid, List, Pin, Plus, Search, X } from "@lucide/vue";
+import { GitBranch, LayoutGrid, List, Pin, Search, X } from "@lucide/vue";
 import BaseButton from "$src/components/ui/BaseButton.vue";
 import EmptyState from "$src/components/ui/EmptyState.vue";
 import GlassCard from "$src/components/ui/GlassCard.vue";
@@ -33,8 +33,8 @@ const emit = defineEmits<{
   <GlassCard>
     <div class="ui-section-heading flex-wrap">
       <div>
-        <h2>全部工作区矩阵</h2>
-        <p>支持按名称/路径搜索、置顶与变更状态筛选，独立隔离各项目的执行策略。</p>
+        <h2>全部工作区</h2>
+        <p>按名称、路径或任务搜索；置顶与有变更的项目优先筛选。</p>
       </div>
       <div class="ui-actions">
         <div class="ui-options" role="group" aria-label="工作区范围筛选">
@@ -66,9 +66,6 @@ const emit = defineEmits<{
             <List :size="13" /> 列表
           </button>
         </div>
-        <BaseButton size="sm" @click="emit('add-workspace')">
-          <Plus :size="14" /> 添加工作区
-        </BaseButton>
       </div>
     </div>
 
@@ -79,7 +76,7 @@ const emit = defineEmits<{
         type="text"
         aria-label="搜索工作区"
         placeholder="输入工作区名称、本地路径或当前任务关键词…"
-        class="h-10 w-full rounded-full border border-[var(--ui-line-strong)] bg-[var(--ui-surface-subtle)] pl-10 pr-8 text-sm text-[var(--ui-text)] outline-none transition focus:border-[var(--ui-accent)] focus:bg-[var(--ui-surface-raised)] focus:shadow-[var(--focus-ring)]"
+        class="h-9 w-full rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface)] pl-9 pr-8 text-sm text-[var(--ui-text)] outline-none transition placeholder:text-[var(--ui-text-muted)] focus:border-[var(--ui-accent)] focus:shadow-[var(--focus-ring)]"
       />
       <button
         v-if="workspaceSearch"
@@ -105,7 +102,7 @@ const emit = defineEmits<{
       <div
         v-for="row in filteredWorkspaces"
         :key="row.workspace.id"
-        class="ui-inset group flex flex-col justify-between p-4 transition duration-150 hover:border-[var(--ui-line-strong)] hover:bg-[var(--ui-surface-hover)]"
+        class="group flex flex-col justify-between rounded-[var(--ui-radius-card)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-4 transition duration-150 hover:border-[var(--ui-line-strong)]"
       >
         <div>
           <div class="flex items-start justify-between gap-2">

@@ -342,7 +342,7 @@ onUnmounted(() => {
 
       <QuickStartGuide @add-workspace="addWorkspace" @open-connection="router.push('/settings/connection')" />
 
-      <div class="ui-subnav-layout">
+      <div class="ui-subnav-layout dashboard-layout">
         <!-- Left Secondary Dashboard View Rail -->
         <aside class="ui-subnav-rail" aria-label="工作台总览分区">
           <div class="ui-subnav-group">
@@ -357,7 +357,7 @@ onUnmounted(() => {
               <span class="flex-1 truncate">任务与待处理</span>
               <span
                 v-if="attentionTotal > 0"
-                class="rounded-full bg-[var(--ui-warning-soft)] px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-[var(--ui-warning)]"
+                class="rounded-full bg-[var(--ui-warning-soft)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--ui-warning)]"
               >
                 {{ attentionTotal }}
               </span>
@@ -372,7 +372,7 @@ onUnmounted(() => {
             >
               <FolderGit2 :size="15" class="shrink-0" />
               <span class="flex-1 truncate">我的项目</span>
-              <span class="rounded-full bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[10.5px] tabular-nums text-[var(--ui-text-muted)]">
+              <span class="rounded-full bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[11px] tabular-nums text-[var(--ui-text-muted)]">
                 {{ ordered.length }}
               </span>
             </button>
@@ -400,16 +400,16 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <div class="mt-3 border-t border-[var(--ui-line)] pt-3">
-            <button type="button" class="ui-subnav-item text-[var(--ui-accent)]" @click="addWorkspace">
-              <Plus :size="15" class="shrink-0" />
-              <span class="truncate">添加新工作区…</span>
-            </button>
-          </div>
         </aside>
 
         <!-- Focused Single-Screen Stage -->
-        <div :key="activePane" class="ui-subnav-stage ui-stack min-w-0 animate-fade-in-up">
+        <div :key="activePane" class="ui-subnav-stage ui-stack min-w-0">
+          <div class="flex justify-end">
+            <BaseButton size="sm" @click="addWorkspace">
+              <Plus :size="14" />
+              <span>添加工作区</span>
+            </BaseButton>
+          </div>
           <DashboardFocusPane
             v-if="activePane === 'focus'"
             :show-focus="visible('focus')"
@@ -491,3 +491,9 @@ onUnmounted(() => {
     </PageShell>
   </section>
 </template>
+
+<style scoped>
+.dashboard-layout {
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+</style>

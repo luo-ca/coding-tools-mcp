@@ -86,7 +86,7 @@ function resetToAutoScan() {
           </button>
 
           <div v-if="hasRestrictedSources" class="flex items-center gap-2">
-            <span class="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+            <span class="rounded-full border border-[var(--ui-warning)]/30 bg-[var(--ui-warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-warning)]">
               当前仅注入部分来源
             </span>
             <BaseButton variant="ghost" size="sm" @click="resetToAutoScan">

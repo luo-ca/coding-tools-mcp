@@ -46,7 +46,7 @@ const emit = defineEmits<{
                 </div>
 
                 <!-- Tool Name Badge -->
-                <span class="rounded-md bg-[var(--ui-accent-soft)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--ui-accent)]">
+                <span class="rounded-[var(--ui-radius-tag)] bg-[var(--ui-accent-soft)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--ui-accent)]">
                   {{ record.toolName }}
                 </span>
 
@@ -111,7 +111,7 @@ const emit = defineEmits<{
 
                 <!-- Execution Duration -->
                 <span
-                  class="inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-xs font-medium"
+                  class="inline-flex items-center rounded-[var(--ui-radius-tag)] px-1.5 py-0.5 font-mono text-xs font-medium"
                   :class="record.durationMs < 200
                     ? 'bg-[var(--ui-surface-subtle)] text-[var(--ui-text-secondary)]'
                     : record.durationMs < 1000
@@ -131,7 +131,7 @@ const emit = defineEmits<{
 
                 <!-- Expand Chevron -->
                 <div
-                  class="flex h-5 w-5 items-center justify-center rounded text-[var(--ui-text-muted)] transition-transform duration-200"
+                  class="flex h-5 w-5 items-center justify-center rounded-[var(--ui-radius-tag)] text-[var(--ui-text-muted)] transition-transform duration-200"
                   :class="{ 'rotate-180': expanded }"
                 >
                   <ChevronDown :size="14" />
@@ -176,7 +176,7 @@ const emit = defineEmits<{
             >
               <div
                 v-if="expanded"
-                class="mt-3.5 cursor-default space-y-3 rounded-xl border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] p-4 text-xs"
+                class="mt-3.5 cursor-default space-y-3 rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] p-4 text-xs"
                 @click.stop
               >
                 <!-- Detail Header / Quick Filter actions -->
@@ -218,7 +218,7 @@ const emit = defineEmits<{
                 <!-- Structured Key-Value Grid -->
                 <div class="grid grid-cols-1 gap-2.5 font-mono text-xs sm:grid-cols-2 lg:grid-cols-3">
                   <!-- Request ID -->
-                  <div class="rounded-lg border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5">
+                  <div class="rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5">
                     <div class="mb-1 flex items-center justify-between font-sans text-xs text-[var(--ui-text-muted)]">
                       <span>Request ID</span>
                       <button
@@ -238,7 +238,7 @@ const emit = defineEmits<{
                   </div>
 
                   <!-- Session ID -->
-                  <div class="rounded-lg border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5">
+                  <div class="rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5">
                     <div class="mb-1 flex items-center justify-between font-sans text-xs text-[var(--ui-text-muted)]">
                       <span>Session ID</span>
                       <button
@@ -258,7 +258,7 @@ const emit = defineEmits<{
                   </div>
 
                   <!-- Client ID / Auth Method -->
-                  <div class="rounded-lg border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5">
+                  <div class="rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5">
                     <div class="mb-1 flex items-center justify-between font-sans text-xs text-[var(--ui-text-muted)]">
                       <span>认证与客户端</span>
                       <button
@@ -278,7 +278,7 @@ const emit = defineEmits<{
                   </div>
 
                   <!-- Change ID -->
-                  <div v-if="record.changeId" class="rounded-lg border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5 sm:col-span-2">
+                  <div v-if="record.changeId" class="rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5 sm:col-span-2">
                     <div class="mb-1 flex items-center justify-between font-sans text-xs text-[var(--ui-text-muted)]">
                       <span class="flex items-center gap-1 text-[var(--ui-accent)]">
                         <Zap :size="11" /> 状态变更摘要 (Change ID)
@@ -302,7 +302,7 @@ const emit = defineEmits<{
                   </div>
 
                   <!-- Execution Timestamp & Payload Details -->
-                  <div class="rounded-lg border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5 font-sans" :class="{ 'sm:col-span-2 lg:col-span-1': !record.changeId }">
+                  <div class="rounded-[var(--ui-radius-control)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-2.5 font-sans" :class="{ 'sm:col-span-2 lg:col-span-1': !record.changeId }">
                     <div class="mb-1 text-xs text-[var(--ui-text-muted)]">执行绝对时间与体积</div>
                     <div class="space-y-0.5 font-mono text-xs text-[var(--ui-text-secondary)]">
                       <p>时间戳: {{ formatters.formatTime(record.timestampMs) }}</p>

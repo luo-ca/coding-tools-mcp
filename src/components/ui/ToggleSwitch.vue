@@ -20,7 +20,7 @@ defineProps<{ label?: string; description?: string; disabled?: boolean }>();
       @click.prevent="model = !model"
     >
       <span
-        class="absolute left-0.5 top-0.5 h-5.5 w-5.5 rounded-full bg-[var(--ui-knob)] shadow-[0_2px_6px_rgba(0,0,0,0.18)] transition-transform duration-200 ease-[var(--ease-spring)]"
+        class="absolute left-0.5 top-0.5 size-[22px] rounded-full bg-[var(--ui-knob)] shadow-[0_1px_3px_rgba(0,0,0,0.24)] transition-transform duration-150 ease-[var(--ease-out)]"
         :class="model ? 'translate-x-[20px]' : 'translate-x-0'"
       />
     </button>

@@ -174,15 +174,15 @@ function setSelectionField<K extends keyof ImportCandidateSelectionDraft>(
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-sm font-medium text-[var(--ui-text)]">{{ item.name }}</span>
-                <span class="rounded-full border border-[var(--ui-line)] px-1.5 py-0.5 text-[10px] text-[var(--ui-text-secondary)]">
+                <span class="rounded-full border border-[var(--ui-line)] px-1.5 py-0.5 text-[11px] text-[var(--ui-text-secondary)]">
                   {{ item.sourceLabel }}
                 </span>
-                <span class="rounded-full bg-[var(--ui-surface-raised)] px-1.5 py-0.5 text-[10px] text-[var(--ui-text-muted)]">
+                <span class="rounded-full bg-[var(--ui-surface-raised)] px-1.5 py-0.5 text-[11px] text-[var(--ui-text-muted)]">
                   {{ transportLabel(item.transportKind) }}
                 </span>
                 <span
                   v-if="item.secretEnvKeys.length + item.secretHeaderKeys.length + (item.hasBearerToken ? 1 : 0) > 0"
-                  class="inline-flex items-center gap-0.5 rounded-full bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[10px] text-[var(--ui-accent)]"
+                  class="inline-flex items-center gap-0.5 rounded-full bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[11px] text-[var(--ui-accent)]"
                 >
                   <Lock :size="10" />
                   自动加密 {{ item.secretEnvKeys.length + item.secretHeaderKeys.length + (item.hasBearerToken ? 1 : 0) }} 项密钥
@@ -192,7 +192,7 @@ function setSelectionField<K extends keyof ImportCandidateSelectionDraft>(
               <p class="truncate font-mono text-[11px] text-[var(--ui-text-muted)]" :title="item.summaryTarget">
                 {{ item.summaryTarget }}
               </p>
-              <p v-if="item.sourcePath" class="font-mono text-[10px] text-[var(--ui-text-muted)]">
+              <p v-if="item.sourcePath" class="font-mono text-[11px] text-[var(--ui-text-muted)]">
                 来源：{{ item.sourcePath }}
               </p>
 
@@ -213,13 +213,13 @@ function setSelectionField<K extends keyof ImportCandidateSelectionDraft>(
                   <input
                     type="text"
                     :value="selections[item.candidateId]?.alias ?? item.suggestedAlias"
-                    class="h-7 w-32 rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
+                    class="h-7 w-32 rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 font-mono text-xs text-[var(--ui-text)] outline-none focus:border-[var(--ui-accent)]"
                     @input="setSelectionField(item.candidateId, 'alias', ($event.target as HTMLInputElement).value)"
                   />
                 </label>
                 <select
                   :value="selections[item.candidateId]?.exposeMode ?? 'direct'"
-                  class="h-7 rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 text-xs text-[var(--ui-text)] outline-none"
+                  class="h-7 rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] px-2 text-xs text-[var(--ui-text)] outline-none"
                   @change="setSelectionField(item.candidateId, 'exposeMode', ($event.target as HTMLSelectElement).value as UpstreamExposeMode)"
                 >
                   <option value="direct">直出（前缀）</option>
@@ -275,13 +275,13 @@ function setSelectionField<K extends keyof ImportCandidateSelectionDraft>(
             <div
               v-for="plan in takeoverPreview"
               :key="plan.sourceClient"
-              class="rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] p-2.5 text-xs"
+              class="rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] p-2.5 text-xs"
             >
               <div class="flex items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="font-semibold text-[var(--ui-text)]">{{ plan.sourceLabel }}</span>
                   <span class="font-mono text-[11px] text-[var(--ui-text-muted)]">{{ plan.displayPath }}</span>
-                  <span class="rounded-full bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ui-accent)]">
+                  <span class="rounded-full bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ui-accent)]">
                     {{ plan.effectiveMode === 'http' ? '本机 HTTP 直连' : 'mcp-stdio 桥接' }}
                   </span>
                 </div>
@@ -307,7 +307,7 @@ function setSelectionField<K extends keyof ImportCandidateSelectionDraft>(
 
               <div
                 v-if="plan.warning"
-                class="mt-1.5 flex items-start gap-1.5 rounded bg-[var(--ui-warning-soft)] px-2 py-1 text-[11px] text-[var(--ui-warning)]"
+                class="mt-1.5 flex items-start gap-1.5 rounded-[var(--ui-radius-tag)] bg-[var(--ui-warning-soft)] px-2 py-1 text-[11px] text-[var(--ui-warning)]"
               >
                 <AlertTriangle :size="12" class="mt-0.5 shrink-0" />
                 <span>{{ plan.warning }}</span>
@@ -315,7 +315,7 @@ function setSelectionField<K extends keyof ImportCandidateSelectionDraft>(
 
               <pre
                 v-if="expandedPreviewKey === plan.sourceClient"
-                class="mt-2 max-h-36 overflow-auto rounded bg-[var(--ui-surface-subtle)] p-2 font-mono text-[11px] text-[var(--ui-text-secondary)]"
+                class="mt-2 max-h-36 overflow-auto rounded-[var(--ui-radius-tag)] bg-[var(--ui-surface-subtle)] p-2 font-mono text-[11px] text-[var(--ui-text-secondary)]"
               >{{ plan.entryPreview }}</pre>
             </div>
           </div>

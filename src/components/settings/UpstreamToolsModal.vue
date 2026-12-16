@@ -205,13 +205,13 @@ function handleSave() {
                       (isProxyMode && pinnedSet.has(tool.originalName))) &&
                     tool.exposedName !== tool.originalName
                   "
-                  class="font-mono text-[10px] text-[var(--ui-text-muted)]"
+                  class="font-mono text-[11px] text-[var(--ui-text-muted)]"
                 >
                   (原名: {{ tool.originalName }})
                 </span>
                 <span
                   v-if="isProxyMode && pinnedSet.has(tool.originalName)"
-                  class="rounded-full bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ui-accent)]"
+                  class="rounded-full bg-[var(--ui-accent-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ui-accent)]"
                 >
                   置顶直出
                 </span>
@@ -223,7 +223,7 @@ function handleSave() {
             <button
               v-if="isProxyMode"
               type="button"
-              class="shrink-0 rounded-md border px-1.5 py-1 text-[11px] transition-colors"
+              class="shrink-0 rounded-[var(--ui-radius-tag)] border px-1.5 py-1 text-[11px] transition-colors"
               :class="
                 pinnedSet.has(tool.originalName)
                   ? 'border-[var(--ui-accent)]/40 bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]'
@@ -237,7 +237,7 @@ function handleSave() {
             </button>
             <button
               type="button"
-              class="shrink-0 rounded p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+              class="shrink-0 rounded-[var(--ui-radius-tag)] p-1 text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
               aria-label="展开或收起 Schema"
               @click="expandedTool = expandedTool === tool.originalName ? null : tool.originalName"
             >
@@ -248,7 +248,7 @@ function handleSave() {
 
           <pre
             v-if="expandedTool === tool.originalName"
-            class="mt-2 max-h-40 overflow-auto rounded-md bg-[var(--ui-surface-subtle)] p-2 font-mono text-[11px] text-[var(--ui-text-secondary)]"
+            class="mt-2 max-h-40 overflow-auto rounded-[var(--ui-radius-tag)] bg-[var(--ui-surface-subtle)] p-2 font-mono text-[11px] text-[var(--ui-text-secondary)]"
           >{{ JSON.stringify(tool.inputSchema, null, 2) }}</pre>
         </div>
 

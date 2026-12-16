@@ -18,16 +18,16 @@ defineEmits<{
 <template>
   <header class="workspace-page-header">
     <div class="workspace-header-layout">
-      <div class="ui-surface flex flex-wrap items-center justify-between gap-4 px-6 py-5">
-        <div class="flex min-w-0 flex-1 items-center gap-3.5">
-          <div class="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] border border-[var(--ui-accent)]/20 bg-[var(--ui-accent-soft)] text-[var(--ui-accent)]">
-            <FolderGit2 :size="22" />
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex min-w-0 flex-1 items-center gap-3">
+          <div class="grid h-10 w-10 shrink-0 place-items-center rounded-[var(--ui-radius-inset)] border border-[var(--ui-line)] bg-[var(--ui-surface)] text-[var(--ui-accent)]">
+            <FolderGit2 :size="19" />
           </div>
           <div class="min-w-0 flex-1">
-            <p class="ui-page-header__kicker !mb-0.5">工作区 · 项目级上下文</p>
-            <h1 class="truncate text-2xl font-bold tracking-tight text-[var(--ui-text)]">{{ profile.name }}</h1>
-            <div class="mt-1.5 flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
-              <code class="truncate rounded-full border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--ui-text-secondary)]">
+            <p class="ui-page-header__kicker !mb-0.5">工作区</p>
+            <h1 class="truncate text-[22px] font-semibold tracking-tight text-[var(--ui-text)]">{{ profile.name }}</h1>
+            <div class="mt-1 flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
+              <code class="truncate font-mono text-[12px] text-[var(--ui-text-muted)]">
                 {{ profile.path }}
               </code>
             </div>

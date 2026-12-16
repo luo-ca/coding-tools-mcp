@@ -157,7 +157,7 @@ async function copyItemPath(path: string) {
 </script>
 
 <template>
-  <div class="rounded-2xl border border-[var(--ui-line)] bg-[var(--ui-surface-raised)] p-3.5">
+  <div class="rounded-[var(--ui-radius-card)] border border-[var(--ui-line)] bg-[var(--ui-surface)] p-4">
     <!-- Top Summary & Rescan -->
     <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--ui-line)] pb-3">
       <div class="min-w-0">
@@ -250,7 +250,7 @@ async function copyItemPath(path: string) {
     </div>
     <div
       v-else-if="!hasScanned || !allItems.length"
-      class="mt-3 rounded-xl border border-dashed border-[var(--ui-line)] px-4 py-6 text-center text-xs text-[var(--ui-text-muted)]"
+      class="mt-3 rounded-[var(--ui-radius-inset)] border border-dashed border-[var(--ui-line)] px-4 py-6 text-center text-xs text-[var(--ui-text-muted)]"
     >
       {{ emptyHint }}
     </div>
@@ -275,7 +275,7 @@ async function copyItemPath(path: string) {
           type="checkbox"
           :checked="item.enabled"
           :disabled="item.globallyDisabled"
-          class="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--ui-accent)] disabled:cursor-not-allowed"
+          class="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded-[var(--ui-radius-tag)] accent-[var(--ui-accent)] disabled:cursor-not-allowed"
           @change="toggleItem(item, ($event.target as HTMLInputElement).checked)"
         />
         <label
@@ -286,7 +286,7 @@ async function copyItemPath(path: string) {
           <div class="flex flex-wrap items-center gap-1.5">
             <strong class="truncate text-xs font-semibold text-[var(--ui-text)]">{{ item.name }}</strong>
             <span
-              class="rounded-md px-1.5 py-0.5 text-[10px] font-medium"
+              class="rounded-[var(--ui-radius-tag)] px-1.5 py-0.5 text-[11px] font-medium"
               :class="
                 item.type === 'skill'
                   ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
@@ -296,19 +296,19 @@ async function copyItemPath(path: string) {
               {{ item.type === "skill" ? "Skill" : "Agents" }}
             </span>
             <span
-              class="rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--ui-text-muted)]"
+              class="rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--ui-text-muted)]"
             >
               {{ scopeLabel(item.scope) }}
             </span>
             <span
               v-if="item.globallyDisabled"
-              class="rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
+              class="rounded-[var(--ui-radius-tag)] border border-[var(--ui-warning)]/30 bg-[var(--ui-warning-soft)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ui-warning)]"
             >
               已在全局禁用
             </span>
             <span
               v-else-if="!item.enabled"
-              class="rounded-md border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--ui-text-muted)]"
+              class="rounded-[var(--ui-radius-tag)] border border-[var(--ui-line)] bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--ui-text-muted)]"
             >
               不注入
             </span>
@@ -320,7 +320,7 @@ async function copyItemPath(path: string) {
             {{ item.description }}
           </p>
           <code
-            class="block max-w-full truncate rounded bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ui-text-muted)]"
+            class="block max-w-full truncate rounded-[var(--ui-radius-tag)] bg-[var(--ui-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--ui-text-muted)]"
             :title="item.path"
           >
             {{ item.path }}

@@ -4,54 +4,66 @@
  * Palette is intentionally limited to brand accent values. Neutral surfaces,
  * typography, status colors, radius and elevation are owned by
  * styles/design-system.css so changing a palette cannot change UI semantics.
+ *
+ * Contrast contract (light theme, canvas #eef0f3 / white panel):
+ * - --ui-accent as text on canvas/panel >= 4.5:1.
+ * - --ui-on-accent (#ffffff) on --ui-solid-accent fill >= 4.5:1.
+ * So light palettes have two anchors: a readable accent and a deeper fill-solid.
  */
 
 :root[data-palette="ocean"] {
-  --pal-primary: #0071e3;
-  --pal-primary-dark: #005bb5;
-  --pal-rgb: 0, 113, 227;
+  --pal-primary: #0066d6;
+  --pal-primary-dark: #0052ad;
+  --pal-solid: #0062cf;
+  --pal-rgb: 0, 102, 214;
   --pal-accent-rgb: 88, 86, 214;
 }
 
 :root[data-palette="coral"] {
-  --pal-primary: #e2574c;
-  --pal-primary-dark: #c74338;
-  --pal-rgb: 226, 87, 76;
-  --pal-accent-rgb: 226, 132, 92;
+  --pal-primary: #c0392b;
+  --pal-primary-dark: #9b2c20;
+  --pal-solid: #c2410c;
+  --pal-rgb: 192, 57, 43;
+  --pal-accent-rgb: 180, 83, 9;
 }
 
 :root[data-palette="grape"] {
-  --pal-primary: #8e4ec6;
-  --pal-primary-dark: #7440a8;
-  --pal-rgb: 142, 78, 198;
-  --pal-accent-rgb: 214, 64, 159;
+  --pal-primary: #7c3aed;
+  --pal-primary-dark: #6d28d9;
+  --pal-solid: #7c3aed;
+  --pal-rgb: 124, 58, 237;
+  --pal-accent-rgb: 190, 24, 93;
 }
 
 :root[data-palette="emerald"] {
-  --pal-primary: #0d9d6c;
-  --pal-primary-dark: #0a7d57;
-  --pal-rgb: 13, 157, 108;
-  --pal-accent-rgb: 14, 165, 164;
+  --pal-primary: #047857;
+  --pal-primary-dark: #065f46;
+  --pal-solid: #047857;
+  --pal-rgb: 4, 120, 87;
+  --pal-accent-rgb: 13, 148, 136;
 }
 
 :root[data-palette="amber"] {
-  --pal-primary: #dd7d0a;
-  --pal-primary-dark: #b56305;
-  --pal-rgb: 221, 125, 10;
-  --pal-accent-rgb: 226, 87, 76;
+  --pal-primary: #a14a0a;
+  --pal-primary-dark: #843c08;
+  --pal-solid: #a14a0a;
+  --pal-rgb: 180, 83, 9;
+  --pal-accent-rgb: 154, 52, 18;
 }
 
 :root[data-palette="sakura"] {
-  --pal-primary: #d63384;
-  --pal-primary-dark: #b0256a;
-  --pal-rgb: 214, 51, 132;
-  --pal-accent-rgb: 168, 85, 247;
+  --pal-primary: #be185d;
+  --pal-primary-dark: #9d174d;
+  --pal-solid: #be185d;
+  --pal-rgb: 190, 24, 93;
+  --pal-accent-rgb: 124, 58, 237;
 }
 
 [data-theme="dark"][data-palette="ocean"],
 .dark[data-palette="ocean"] {
   --pal-primary: #3898ff;
   --pal-primary-dark: #0a84ff;
+  --pal-solid: #3898ff;
   --pal-rgb: 56, 152, 255;
   --pal-accent-rgb: 125, 122, 255;
 }
@@ -60,6 +72,7 @@
 .dark[data-palette="coral"] {
   --pal-primary: #ff7468;
   --pal-primary-dark: #e2574c;
+  --pal-solid: #ff7468;
   --pal-rgb: 255, 116, 104;
   --pal-accent-rgb: 255, 179, 122;
 }
@@ -68,6 +81,7 @@
 .dark[data-palette="grape"] {
   --pal-primary: #b07fe8;
   --pal-primary-dark: #8e4ec6;
+  --pal-solid: #b07fe8;
   --pal-rgb: 176, 127, 232;
   --pal-accent-rgb: 240, 107, 184;
 }
@@ -76,6 +90,7 @@
 .dark[data-palette="emerald"] {
   --pal-primary: #34d399;
   --pal-primary-dark: #0e9f6e;
+  --pal-solid: #34d399;
   --pal-rgb: 52, 211, 153;
   --pal-accent-rgb: 45, 212, 191;
 }
@@ -84,6 +99,7 @@
 .dark[data-palette="amber"] {
   --pal-primary: #fbbf24;
   --pal-primary-dark: #d97706;
+  --pal-solid: #fbbf24;
   --pal-rgb: 251, 191, 36;
   --pal-accent-rgb: 251, 113, 133;
 }
@@ -92,6 +108,7 @@
 .dark[data-palette="sakura"] {
   --pal-primary: #f472b6;
   --pal-primary-dark: #ec4899;
+  --pal-solid: #f472b6;
   --pal-rgb: 244, 114, 182;
   --pal-accent-rgb: 192, 132, 252;
 }
